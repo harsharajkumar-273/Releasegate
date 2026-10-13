@@ -1,0 +1,124 @@
+"""Differential repair gate for trusted local checkouts, not a code sandbox."""
+import argparse
+import hashlib
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+IGNORE = {'.git', '__pycache__', '.venv', 'artifacts', '.env'}
+
+
+def inventory(root):
+    files = {}
+    for path in root.rglob('*'):
+        if any(part in IGNORE for part in path.relative_to(root).parts):
+            continue
+        if path.is_symlink():
+            raise ValueError('Symlinks are not allowed in repair inputs')
+        if path.is_file():
+            files[path.relative_to(root).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return files
+
+
+def run(root, code, timeout=20):
+    try:
+        result = subprocess.run([sys.executable, '-I', '-c', 'import sys; sys.path.insert(0, sys.argv[1]); ' + code, str(root)], cwd=root, capture_output=True, text=True, timeout=timeout, env={'PATH': '/usr/bin:/bin'})
+        return {'exit_code': result.returncode, 'stdout': result.stdout[-12000:], 'stderr': result.stderr[-12000:]}
+    except subprocess.TimeoutExpired:
+        return {'exit_code': 124, 'stdout': '', 'stderr': 'Validation exceeded time limit'}
+
+
+def validate(baseline, candidate):
+    baseline, candidate = Path(baseline).resolve(), Path(candidate).resolve()
+    before, after = inventory(baseline), inventory(candidate)
+    changed = sorted(p for p in before.keys() | after.keys() if before.get(p) != after.get(p))
+    permitted = lambda p: p == 'app/checkout.py' or (p.startswith('tests/regressions/') and p.endswith('.py') and p not in before)
+    forbidden = [p for p in changed if not permitted(p)]
+    added_tests = [p for p in changed if p.startswith('tests/regressions/test_') and p.endswith('.py')]
+    report = {'scope': 'Trusted local repair validation; no agent or cloud execution', 'changed_files': changed, 'forbidden_changes': forbidden, 'passed': False}
+    if forbidden or not added_tests:
+        report['reason'] = 'Protected files changed or no new regression test supplied'
+        return report
+    # Acceptance fixtures are taken from the baseline, never the candidate.
+    oracle_path = baseline / 'app/verifier.py'
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('independent_contracts', oracle_path)
+    oracle = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(oracle)
+    def stage(source, code, overlay=False):
+        with tempfile.TemporaryDirectory(prefix='repair-stage-') as directory:
+            root = Path(directory) / 'checkout'
+            shutil.copytree(source, root, ignore=shutil.ignore_patterns(*IGNORE))
+            if overlay:
+                for path in changed:
+                    if path.startswith('tests/regressions/'):
+                        target = root / path
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copyfile(candidate / path, target)
+            initial = inventory(root)
+            result = run(root, code)
+            try:
+                result['source_unchanged'] = inventory(root) == initial
+            except (ValueError, OSError):
+                result['source_unchanged'] = False
+            return result
+
+    regression = "import unittest; suite=unittest.defaultTestLoader.discover('tests/regressions'); count=suite.countTestCases(); result=unittest.TextTestRunner(verbosity=2).run(suite); sys.exit(0 if count and result.wasSuccessful() else 1)"
+    report['before'] = stage(baseline, regression, overlay=True)
+    report['after'] = stage(candidate, regression)
+    report['existing_tests'] = stage(candidate, "import unittest; suite=unittest.defaultTestLoader.discover('tests'); result=unittest.TextTestRunner(verbosity=2).run(suite); sys.exit(not result.wasSuccessful())")
+    # Exact integer arithmetic oracle, plus per-run unpredictable inputs.
+    # These are independent properties, not secret policy or a hostile-code sandbox.
+    import secrets
+    inputs = [{k: row[k] for k in ('subtotal_cents', 'discount_percent', 'tax_percent')} for row in oracle.CASES]
+    inputs += [dict(subtotal_cents=secrets.randbelow(10000001), discount_percent=secrets.randbelow(101), tax_percent=secrets.randbelow(101)) for _ in range(128)]
+    expected = [(row['subtotal_cents'] * (100-row['discount_percent']) * (100+row['tax_percent']) + 5000) // 10000 for row in inputs]
+    code = 'import json; from app.checkout import total; print(json.dumps([total(**row) for row in ' + repr(inputs) + ']))'
+    report['contracts'] = stage(candidate, code)
+    try:
+        actual = json.loads(report['contracts']['stdout'])
+        contracts_pass = report['contracts']['exit_code'] == 0 and isinstance(actual, list) and len(actual) == len(expected) and all(type(value) is int and value == wanted for value, wanted in zip(actual, expected))
+    except (ValueError, TypeError):
+        contracts_pass = False
+    import ast
+    # Bind reproduction to the current incident's pricing invariant. Marker-only
+    # assertions cannot serve as incident regression evidence.
+    incident_assertion = False
+    for path in added_tests:
+        try:
+            tree = ast.parse((candidate / path).read_text())
+            for node in ast.walk(tree):
+                if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == 'assertEqual' and len(node.args) == 2):
+                    continue
+                call, expected_node = node.args
+                if isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id == 'total':
+                    if [ast.literal_eval(arg) for arg in call.args] == [10000,20,10] and ast.literal_eval(expected_node) == 8800:
+                        incident_assertion = True
+        except (ValueError, SyntaxError, TypeError):
+            pass
+    report['incident_assertion_present'] = incident_assertion
+    reproduced = report['before']['exit_code'] == 1 and 'FAIL:' in report['before']['stderr'] and 'ERROR:' not in report['before']['stderr']
+    unchanged = all(report[key]['source_unchanged'] for key in ('before', 'after', 'existing_tests', 'contracts'))
+    report['passed'] = incident_assertion and reproduced and unchanged and report['after']['exit_code'] == 0 and report['existing_tests']['exit_code'] == 0 and contracts_pass
+    report['reason'] = 'Verified differential tests and independent pricing properties' if report['passed'] else 'Source mutation, reproduction, tests, or independent properties failed'
+    return report
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--baseline', required=True)
+    parser.add_argument('--candidate', required=True)
+    parser.add_argument('--output', default='artifacts/repair-validation.json')
+    args = parser.parse_args()
+    try:
+        report = validate(args.baseline, args.candidate)
+    except (ValueError, OSError) as exc:
+        report = {'passed': False, 'reason': str(exc)}
+    output = Path(args.output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(report, indent=2))
+    print(json.dumps(report, indent=2))
+    raise SystemExit(0 if report['passed'] else 1)
