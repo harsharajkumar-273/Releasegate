@@ -23,22 +23,46 @@ def inventory(root):
     return files
 
 
-def run(root, code, timeout=20):
+def run(root, code, timeout=20, backend='local'):
+    container_name = None
     try:
-        result = subprocess.run([sys.executable, '-I', '-c', 'import sys; sys.path.insert(0, sys.argv[1]); ' + code, str(root)], cwd=root, capture_output=True, text=True, timeout=timeout, env={'PATH': '/usr/bin:/bin'})
+        prefix = 'import sys; sys.path.insert(0, sys.argv[1]); '
+        if backend == 'docker':
+            import uuid
+            container_name = 'repair-' + uuid.uuid4().hex
+            command = ['docker', 'run', '--name', container_name, '--rm', '--network=none', '--read-only',
+                       '--cap-drop=ALL', '--security-opt=no-new-privileges',
+                       '--pids-limit=64', '--memory=256m', '--cpus=1',
+                       '--user=65532:65532', '--tmpfs=/tmp:rw,noexec,nosuid,size=16m',
+                       '--mount', f'type=bind,source={root},target=/checkout,readonly',
+                       '--workdir=/checkout', 'python:3.12-slim', 'python', '-I', '-B',
+                       '-c', prefix + code, '/checkout']
+        else:
+            command = [sys.executable, '-I', '-B', '-c', prefix + code, str(root)]
+        import os
+        result = subprocess.run(command, cwd=root, capture_output=True, text=True,
+                                timeout=timeout, env={'PATH': os.environ.get('PATH','/usr/bin:/bin')})
         return {'exit_code': result.returncode, 'stdout': result.stdout[-12000:], 'stderr': result.stderr[-12000:]}
+    except OSError as exc:
+        return {'exit_code': 125, 'stdout': '', 'stderr': f'Execution unavailable: {type(exc).__name__}'}
     except subprocess.TimeoutExpired:
         return {'exit_code': 124, 'stdout': '', 'stderr': 'Validation exceeded time limit'}
+    finally:
+        if container_name:
+            try:
+                subprocess.run(['docker', 'rm', '-f', container_name], capture_output=True, timeout=5)
+            except (OSError, subprocess.TimeoutExpired):
+                pass
 
 
-def validate(baseline, candidate):
+def validate(baseline, candidate, backend='local'):
     baseline, candidate = Path(baseline).resolve(), Path(candidate).resolve()
     before, after = inventory(baseline), inventory(candidate)
     changed = sorted(p for p in before.keys() | after.keys() if before.get(p) != after.get(p))
     permitted = lambda p: p == 'app/checkout.py' or (p.startswith('tests/regressions/') and p.endswith('.py') and p not in before)
     forbidden = [p for p in changed if not permitted(p)]
     added_tests = [p for p in changed if p.startswith('tests/regressions/test_') and p.endswith('.py')]
-    report = {'scope': 'Trusted local repair validation; no agent or cloud execution', 'changed_files': changed, 'forbidden_changes': forbidden, 'passed': False}
+    report = {'scope': 'Trusted local validation' if backend == 'local' else 'Read-only container validation', 'backend': backend, 'changed_files': changed, 'forbidden_changes': forbidden, 'passed': False}
     if forbidden or not added_tests:
         report['reason'] = 'Protected files changed or no new regression test supplied'
         return report
@@ -59,7 +83,7 @@ def validate(baseline, candidate):
                         target.parent.mkdir(parents=True, exist_ok=True)
                         shutil.copyfile(candidate / path, target)
             initial = inventory(root)
-            result = run(root, code)
+            result = run(root, code, backend=backend)
             try:
                 result['source_unchanged'] = inventory(root) == initial
             except (ValueError, OSError):
@@ -111,10 +135,11 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--baseline', required=True)
     parser.add_argument('--candidate', required=True)
+    parser.add_argument('--backend', choices=['docker','local'], default='docker')
     parser.add_argument('--output', default='artifacts/repair-validation.json')
     args = parser.parse_args()
     try:
-        report = validate(args.baseline, args.candidate)
+        report = validate(args.baseline, args.candidate, backend=args.backend)
     except (ValueError, OSError) as exc:
         report = {'passed': False, 'reason': str(exc)}
     output = Path(args.output)

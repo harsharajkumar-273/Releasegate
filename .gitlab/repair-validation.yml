@@ -1,0 +1,11 @@
+# Configure in a separate protected validation project, never a repair MR.
+# Its checkout must contain the trusted validator and fetched full baseline/head SHAs.
+stages: [verify]
+validate_repair:
+  stage: verify
+  tags: [isolated-repair-validator]
+  script:
+    - sh scripts/ci_validate_repair.sh
+  artifacts:
+    when: always
+    paths: [artifacts/repair-validation.json]

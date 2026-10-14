@@ -74,3 +74,12 @@ in one SQLite transaction; failed writes roll back, and controllers sharing the
 same database serialize duplicate events. This is local disk persistence, not a
 cloud persistence solution. Cloud Run containers need an external shared store;
 their writable filesystem is not durable across instance replacement.
+
+
+## Deployment preparation
+
+See deployment/README.md for the Cloud Run candidate-verification script and
+protected validation template. These are prepared tooling, not a live deployment
+or a configured protected CI gate. Repair validator CLI defaults to Docker;
+use --backend local only for trusted developer checkouts. Cloud release commands
+require a Cloud project, billing, authenticated gcloud, and a stable service.
