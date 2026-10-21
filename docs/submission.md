@@ -13,7 +13,8 @@ rather than a confident explanation alone.
 ## Working implementation
 GitLab Duo investigates the dedicated incident branch, adds a regression test,
 records it failing, fixes checkout arithmetic, pushes a separate branch, and
-opens a draft repair MR. Independent local Docker validation uses fresh read-only
+opens a draft repair MR. Independent Docker validation, also executed in a
+separate owner-only private GitLab CI project, uses fresh read-only
 checkouts, checks fail-before/pass-after, preserves existing tests, and evaluates
 131 pricing cases using a separate oracle. Source fingerprints and Git SHAs bind
 the report to the published candidate. A responsive control room displays the
@@ -31,7 +32,8 @@ dashboard/assets/evidence served, release/review/verification mutations refused.
 ## Honest limits
 The local simulation does not itself invoke Duo, deploy, or route cloud traffic.
 One real agent repair has been demonstrated; no broad success-rate claim is made.
-The Docker gate runs locally; independent protected GitLab enforcement is pending.
+The independent private-project CI job passes; required merge-check enforcement
+in Showcase is pending administrator configuration (the account receives HTTP 403).
 Human review does not automatically merge or promote. No carbon-reduction claim.
 
 ## Finish before submission

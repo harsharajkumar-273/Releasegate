@@ -86,10 +86,14 @@ service account on issue #2. The flow reads the incident branch explicitly,
 creates a new repair branch, records fail-before/pass-after evidence, pushes
 only permitted files, and creates a draft MR targeting incident/discount-tax.
 
+Independent validation now also passes in a separate owner-only private GitLab
+project. See docs/trusted-validation.md and evidence/independent-ci-validation.json.
+A required Showcase merge integration remains blocked by project permissions.
+
 The checked-in flow definition does not update the AI Catalog automatically.
 Changing it requires publishing the new flow version in GitLab. Runner jobs need
-the gitlab--duo tag. `.gitlab/repair-validation.yml` is a separate protected-project
-job template: it is not automatically enforced on repair MRs.
+the gitlab--duo tag. `.gitlab/repair-validation.yml` mirrors the separate protected-project job.
+It is not automatically enforced on Showcase repair MRs.
 
 ## Production packaging
 

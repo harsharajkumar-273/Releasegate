@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "collected_at": "2026-10-21T06:21:58.486876+00:00",
+  "scope": "Independent CI validation in an owner-only private project. Not yet a required Showcase merge gate.",
+  "validator_project": {
+    "id": 87894424,
+    "url": "https://gitlab.com/harsharajkumar-273/checkout-repair-validator",
+    "visibility": "private",
+    "owner_only_membership_verified": true,
+    "protected_branch": "main"
+  },
+  "pipeline": {
+    "id": 2970589605,
+    "url": "https://gitlab.com/harsharajkumar-273/checkout-repair-validator/-/pipelines/2970589605",
+    "status": "success",
+    "trusted_source_sha": "a5e3ad613081cb02f40e9d4da05f4bfbd19ba8f7",
+    "job_id": 17338237305
+  },
+  "repair": {
+    "sha": "729c4e82d67c0c50cc8ffae80deb14f026c280cb",
+    "base_sha": "8d3f9f21dc1cddde45327f434c08f2d67bc97f84",
+    "url": "https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/merge_requests/1",
+    "title": "Draft: Fix discount-then-tax total in checkout (total(10000,20,10) = 8800)",
+    "source_branch": "repair/discount-tax-regression",
+    "target_branch": "incident/discount-tax",
+    "state": "opened",
+    "draft": true,
+    "files": [
+      "app/checkout.py",
+      "tests/regressions/__init__.py",
+      "tests/regressions/test_discount_tax.py"
+    ]
+  },
+  "validation": {
+    "passed": true,
+    "backend": "docker",
+    "bound_to_source": true,
+    "stages": {
+      "before": {
+        "exit_code": 1,
+        "source_unchanged": true
+      },
+      "after": {
+        "exit_code": 0,
+        "source_unchanged": true
+      },
+      "existing_tests": {
+        "exit_code": 0,
+        "source_unchanged": true
+      },
+      "contracts": {
+        "exit_code": 0,
+        "source_unchanged": true
+      }
+    },
+    "property_cases": 131
+  },
+  "required_merge_gate": false,
+  "blocker": "Showcase settings-write request denied with HTTP 403 for Developer access."
+}

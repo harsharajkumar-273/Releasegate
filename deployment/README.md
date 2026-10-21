@@ -63,6 +63,11 @@ persistence. Cloud execution evidence belongs in the trusted runner's artifacts.
 
 ## Protected remote validation
 
+The separate owner-only private validation project has a successful hosted CI
+run; see docs/trusted-validation.md and evidence/independent-ci-validation.json.
+Required Showcase merge enforcement is not yet configured: settings writes
+return HTTP 403 for this account.
+
 Use a separate protected validation project/ref and disposable Docker runner.
 Agents must not control its validator, job config, host, or credentials. Fetch
 full MR base/head SHAs from trusted GitLab metadata, then provide BASELINE_SHA and
