@@ -98,3 +98,9 @@ protected remote validation enforcement, broad agent success-rate measurements.
 
 See docs/demo-script.md and docs/submission.md for a grounded demo and draft
 submission. MIT license. All checkout transactions are synthetic.
+
+Cloud Shell readiness can be checked without deployment using
+`python3 scripts/cloud_preflight.py --project gitlab-511604`.
+Private Cloud Run HTTP verification supports `--authenticated`, keeps identity
+tokens in memory, and refuses credential-bearing redirects. See the deployment
+runbook before explicitly applying any resource changes.
