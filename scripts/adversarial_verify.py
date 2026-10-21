@@ -14,8 +14,14 @@ import sys
 import tempfile
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app.canary import oracle
 from scripts.validate_repair import IGNORE, inventory, run
+
+
+
+def oracle(subtotal_cents, discount_percent, tax_percent):
+    """Independent integer oracle (kept local so the trusted validator needs no app/ package)."""
+    return (subtotal_cents * (100 - discount_percent) * (100 + tax_percent) + 5000) // 10000
+
 
 KEYS = ('subtotal_cents', 'discount_percent', 'tax_percent')
 SAFE_IMPORTS = {'decimal', 'math', 'fractions', 'typing', 'functools', '__future__'}
