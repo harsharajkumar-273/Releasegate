@@ -70,12 +70,20 @@ def validate(baseline, candidate, backend='local'):
     if forbidden or not added_tests:
         report['reason'] = 'Protected files changed or no new regression test supplied'
         return report
-    # Acceptance fixtures are taken from the baseline, never the candidate.
-    oracle_path = baseline / 'app/verifier.py'
-    import importlib.util
-    spec = importlib.util.spec_from_file_location('independent_contracts', oracle_path)
-    oracle = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(oracle)
+    # Read literal contract data without importing baseline code on the host.
+    import ast
+    tree = ast.parse((baseline / 'app/verifier.py').read_text())
+    fixture_nodes = [node.value for node in tree.body if isinstance(node, ast.Assign)
+                     and any(isinstance(target, ast.Name) and target.id == 'CASES' for target in node.targets)]
+    if len(fixture_nodes) != 1:
+        raise ValueError('Baseline must define one literal CASES assignment')
+    cases = ast.literal_eval(fixture_nodes[0])
+    if not isinstance(cases, list) or not 1 <= len(cases) <= 100:
+        raise ValueError('Invalid contract fixture count')
+    for case in cases:
+        if not isinstance(case, dict) or any(type(case.get(key)) is not int for key in
+                ('subtotal_cents','discount_percent','tax_percent','expected_cents')):
+            raise ValueError('Invalid contract fixture')
     def stage(source, code, overlay=False):
         with tempfile.TemporaryDirectory(prefix='repair-stage-') as directory:
             root = Path(directory) / 'checkout'
@@ -101,7 +109,7 @@ def validate(baseline, candidate, backend='local'):
     # Exact integer arithmetic oracle, plus per-run unpredictable inputs.
     # These are independent properties, not secret policy or a hostile-code sandbox.
     import secrets
-    inputs = [{k: row[k] for k in ('subtotal_cents', 'discount_percent', 'tax_percent')} for row in oracle.CASES]
+    inputs = [{k: row[k] for k in ('subtotal_cents', 'discount_percent', 'tax_percent')} for row in cases]
     inputs += [dict(subtotal_cents=secrets.randbelow(10000001), discount_percent=secrets.randbelow(101), tax_percent=secrets.randbelow(101)) for _ in range(128)]
     report['property_cases'] = len(inputs)
     expected = [(row['subtotal_cents'] * (100-row['discount_percent']) * (100+row['tax_percent']) + 5000) // 10000 for row in inputs]

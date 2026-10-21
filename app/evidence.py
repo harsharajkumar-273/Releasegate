@@ -12,16 +12,18 @@ class EvidenceError(ValueError):
 
 
 class Evidence:
-    def __init__(self, path=None, review_db=None):
+    def __init__(self, path=None, review_db=None, fallback=None):
         self.path = Path(path) if path else None
+        self.fallback = Path(fallback) if fallback else None
         self.review_db = Path(review_db) if review_db else None
 
     def snapshot(self):
-        if not self.path or not self.path.exists():
+        path = self.path if self.path and self.path.exists() else self.fallback
+        if not path or not path.exists():
             return {'available': False, 'reason': 'No evidence bundle collected yet', 'review': None}
-        if self.path.stat().st_size > 1000000:
+        if path.stat().st_size > 1000000:
             raise EvidenceError('Evidence bundle exceeds size limit')
-        raw = self.path.read_bytes()
+        raw = path.read_bytes()
         try:
             data = json.loads(raw)
         except (ValueError, TypeError) as exc:

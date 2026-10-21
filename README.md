@@ -46,6 +46,20 @@ node --check web/app.js
 
 To validate a repair independently with Docker running:
 
+In the local dashboard, click **Reverify published repair**. It fetches the
+actual published MR sources, runs isolated Docker checks, and refreshes the
+evidence. It does not start another Duo session. Only one job runs at a time;
+approval is blocked while it runs or if it fails. Docker and internet access
+are required. The production image keeps this action disabled.
+
+The same complete workflow is available from the terminal:
+
+```sh
+python3 scripts/verify_published_repair.py
+```
+
+For a different pair of trusted source checkouts, use the lower-level commands:
+
 ```sh
 python3 scripts/validate_repair.py --backend docker --baseline /path/to/defective-checkout --candidate /path/to/repair-checkout --output artifacts/isolated-duo-repair.json
 python3 scripts/collect_evidence.py --baseline /path/to/defective-checkout --candidate /path/to/repair-checkout

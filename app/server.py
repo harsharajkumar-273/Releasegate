@@ -13,6 +13,7 @@ from uuid import uuid4
 from app.controller import Controller, EventConflict
 from app.storage import StateError
 from app.evidence import Evidence, EvidenceError
+from app.verification import VerificationJob
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / 'web'
@@ -46,6 +47,8 @@ class Handler(BaseHTTPRequestHandler):
             self.reply({'error': 'Service storage unavailable'}, 503)
 
     def get(self):
+        if self.path == '/api/verification-jobs':
+            return self.reply(self.server.verification.snapshot())
         if self.path == '/api/evidence':
             return self.reply(self.server.evidence.snapshot())
         if self.path == '/health':
@@ -90,7 +93,7 @@ class Handler(BaseHTTPRequestHandler):
             host = self.headers.get('Host', '')
             if self.headers.get('Sec-Fetch-Site') == 'cross-site' or (origin and (urlsplit(origin).scheme not in ('http', 'https') or urlsplit(origin).netloc != host)):
                 return self.reply({'error': 'Cross-origin request denied'}, 403)
-            if self.path in ('/api/releases', '/api/reviews'):
+            if self.path in ('/api/releases', '/api/reviews', '/api/verification-jobs'):
                 if not self.server.demo_enabled:
                     return self.reply({'error': 'Demo releases are disabled'}, 403)
                 if not hmac.compare_digest(self.headers.get('X-Release-Token', ''), self.server.release_token):
@@ -108,10 +111,16 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(body)
             if not isinstance(data, dict):
                 raise ValueError('Expected object')
+            if self.path == '/api/verification-jobs':
+                return self.reply(self.server.verification.start(), 202)
             controller = self.server.controller
             if self.path == '/api/reviews':
                 try:
-                    return self.reply(self.server.evidence.record_review(data.get('fingerprint'), data.get('decision')))
+                    with self.server.verification.lock:
+                        if data.get('decision') == 'approved' and self.server.verification.current['status'] in ('running', 'failed'):
+                            raise EvidenceError('Complete a successful verification before approving')
+                        receipt = self.server.evidence.record_review(data.get('fingerprint'), data.get('decision'))
+                    return self.reply(receipt)
                 except EvidenceError as exc:
                     return self.reply({'error': str(exc)}, 409)
             if self.path == '/api/checkout':
@@ -140,6 +149,7 @@ class Handler(BaseHTTPRequestHandler):
 class Server(ThreadingHTTPServer):
     daemon_threads = True
     def __init__(self, address, controller, demo_enabled=False, evidence=None):
+        self.verification = VerificationJob()
         self.evidence = evidence or Evidence()
         self.controller = controller
         self.demo_enabled = demo_enabled
@@ -164,8 +174,8 @@ class Server(ThreadingHTTPServer):
             self.slots.release()
 
 
-def create_server(address, state_path=None, demo_enabled=False, evidence_path=None, review_db=None):
-    return Server(address, Controller(state_path), demo_enabled, Evidence(evidence_path, review_db))
+def create_server(address, state_path=None, demo_enabled=False, evidence_path=None, review_db=None, evidence_fallback=None):
+    return Server(address, Controller(state_path), demo_enabled, Evidence(evidence_path, review_db, evidence_fallback))
 
 
 if __name__ == '__main__':
@@ -176,9 +186,7 @@ if __name__ == '__main__':
     if os.getenv('RECOVERY_MODE') == 'production' and demo:
         raise RuntimeError('Demo releases cannot be enabled in the production image')
     evidence_path = Path(os.getenv('EVIDENCE_PATH', str(ROOT / 'artifacts/evidence.json')))
-    if not evidence_path.exists():
-        evidence_path = ROOT / 'evidence/published-repair.json'
     production = os.getenv('RECOVERY_MODE') == 'production'
-    server = create_server((host, port), None if production else state_path, demo, evidence_path, None if production else ROOT / 'artifacts/reviews.sqlite3')
+    server = create_server((host, port), None if production else state_path, demo, evidence_path, None if production else ROOT / 'artifacts/reviews.sqlite3', ROOT / 'evidence/published-repair.json')
     print(f'Release recovery local milestone: http://{host}:{port}', flush=True)
     server.serve_forever()

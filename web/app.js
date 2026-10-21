@@ -5,6 +5,9 @@ const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;'
 let releaseToken = '';
 let evidence = null;
 let busy = false;
+let verificationRunning=false;
+let verificationFailed=false;
+let verificationPoll=null;
 const eventId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), value => value.toString(16).padStart(2,'0')).join('');
 const safeUrl = value => {
   try { const url = new URL(value); return url.protocol === 'https:' && url.hostname === 'gitlab.com' ? url.href : '#repair'; }
@@ -18,8 +21,9 @@ async function api(path, data) {
 }
 function showError(error) { $('notice').textContent = error.message; }
 function updateControls() {
+  $('reverify').disabled=busy || !releaseToken || verificationRunning;
   document.querySelectorAll('[data-scenario]').forEach(button => button.disabled = busy || !releaseToken);
-  $('approve').disabled = busy || !releaseToken || !evidence?.ready_for_review || !!evidence?.review;
+  $('approve').disabled = busy || verificationRunning || verificationFailed || !releaseToken || !evidence?.ready_for_review || !!evidence?.review;
   $('reject').disabled = busy || !releaseToken || !evidence?.available || !!evidence?.review;
 }
 async function checkout() {
@@ -82,3 +86,28 @@ for (const decision of ['approved','rejected']) {
 $('checkout').addEventListener('click', () => checkout().catch(showError));
 $('refresh').addEventListener('click', () => refresh().catch(showError));
 refresh().catch(showError);
+
+async function pollVerification() {
+  try {
+    const job=await api('/api/verification-jobs');
+    verificationRunning=job.status==='running';
+    verificationFailed=job.status==='failed';
+    $('verification-status').textContent=verificationRunning ? 'Running real GitLab source fetch and independent Docker validation…' : (job.message || 'No verification job running.');
+    if (!verificationRunning) {
+      clearInterval(verificationPoll); verificationPoll=null;
+      if (job.status==='passed') await refreshEvidence();
+    }
+    updateControls();
+  } catch(error) { clearInterval(verificationPoll); verificationPoll=null; showError(error); }
+}
+$('reverify').addEventListener('click',async()=>{
+  verificationRunning=true;updateControls();
+  try {
+    await api('/api/verification-jobs',{});
+    await pollVerification();
+    if (verificationRunning && !verificationPoll) verificationPoll=setInterval(pollVerification,2000);
+  } catch(error) {verificationRunning=false;updateControls();showError(error);}
+});
+pollVerification().then(()=>{
+  if (verificationRunning && !verificationPoll) verificationPoll=setInterval(pollVerification,2000);
+});

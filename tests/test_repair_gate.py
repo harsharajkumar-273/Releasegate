@@ -14,6 +14,15 @@ class DiscountTaxRegression(unittest.TestCase):
 
 
 class RepairGateTests(unittest.TestCase):
+    def test_dynamic_baseline_contracts_are_not_executed(self):
+        sentinel = Path(self.temp.name) / 'executed-on-host'
+        source = f"from pathlib import Path\nCASES = Path({str(sentinel)!r}).write_text('executed')\n"
+        (self.baseline / 'app/verifier.py').write_text(source)
+        (self.candidate / 'app/verifier.py').write_text(source)
+        with self.assertRaises(ValueError):
+            validate(self.baseline, self.candidate)
+        self.assertFalse(sentinel.exists())
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)

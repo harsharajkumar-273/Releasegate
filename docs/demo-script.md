@@ -18,7 +18,9 @@ is sped up or stitched from the real run, label it.
 
 1:35–2:15 — Evidence
 Return to Repair evidence. Show passing GitLab CI and independent local Docker
-gates. Explain fresh read-only copies, source fingerprints, and 131 pricing
+gates. Click Reverify published repair; label any shortened wait. This fetches
+real MR sources and refreshes checks, rather than invoking a new agent session.
+Explain fresh read-only copies, source fingerprints, and 131 pricing
 cases. Show fail-before/pass-after. Do not describe these as a protected remote
 CI gate or claim broad autonomous reliability from one example.
 

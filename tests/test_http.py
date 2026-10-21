@@ -89,3 +89,20 @@ class HTTPTests(unittest.TestCase):
             self.assertEqual(receipt['candidate_sha'],'a'*40)
             self.assertEqual(self.request('GET','/api/evidence')[1]['review'],receipt)
             self.assertEqual(self.server.controller.active,'stable')
+
+    def test_verification_job_requires_request_token(self):
+        self.assertEqual(self.request('POST','/api/verification-jobs',{}, {'X-Release-Token':''})[0],403)
+
+    def test_approval_blocked_during_or_after_failed_verification(self):
+        for state in ('running','failed'):
+            self.server.verification.current={'status':state}
+            with patch.object(self.server.evidence,'record_review') as record:
+                status,payload=self.request('POST','/api/reviews',{'decision':'approved'})
+                self.assertEqual(status,409)
+                record.assert_not_called()
+
+    def test_job_starts_only_fixed_server_action(self):
+        with patch.object(self.server.verification,'start',return_value={'status':'running','id':'test'}) as start:
+            status,payload=self.request('POST','/api/verification-jobs',{})
+            self.assertEqual(status,202)
+            start.assert_called_once_with()
