@@ -47,6 +47,15 @@ class EvidenceTests(unittest.TestCase):
     def test_missing_evidence_explicit(self):
         self.assertFalse(Evidence().snapshot()['available'])
 
+    def test_new_collection_replaces_packaged_fallback(self):
+        live=Path(self.temp.name)/'collected.json'
+        evidence=Evidence(live,self.db,fallback=self.path)
+        old=evidence.snapshot()['fingerprint']
+        updated={**self.data,'repair':{'sha':'b'*40}}
+        live.write_text(json.dumps(updated))
+        self.assertNotEqual(evidence.snapshot()['fingerprint'],old)
+        self.assertEqual(evidence.snapshot()['repair']['sha'],'b'*40)
+
     def test_invalid_json_is_explicit_error(self):
         self.path.write_text('{')
         with self.assertRaises(EvidenceError): self.evidence.snapshot()

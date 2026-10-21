@@ -75,9 +75,10 @@
 <span class="eyebrow">02 / THE ACTUAL AGENT RUN</span>
 <h2>From defect to reviewable repair.</h2>
 </div>
-<button id="refresh">Refresh evidence</button>
+<div class="actions"><button id="refresh">Reload snapshot</button><button id="reverify">Reverify published repair</button></div>
 </div>
-      <div id="evidence-empty" class="panel empty">No evidence bundle has been collected. Run scripts/collect_evidence.py to connect a verified published repair.</div>
+      <p id="verification-status" class="hint" role="status" aria-live="polite">Verification has not been started from this dashboard.</p>
+<div id="evidence-empty" class="panel empty">No evidence bundle has been collected. Run scripts/collect_evidence.py to connect a verified published repair.</div>
       <div id="evidence-content" hidden>
         <div class="repair-layout">
 <article class="panel">
