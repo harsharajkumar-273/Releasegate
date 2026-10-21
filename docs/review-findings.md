@@ -1,35 +1,24 @@
-# October 13 review remediation
+# Review remediation status — October 21
 
-## Implemented
+Implemented and tested:
+- Fresh stage copies and source mutation rejection; read-only Docker backend.
+- Independent integer oracle with 128 fresh random inputs plus 3 fixed fixtures.
+- Required incident assertion, fail-before/pass-after and existing-suite checks.
+- Report fingerprints bind baseline and candidate source inventories to evidence.
+- GitLab snapshot checks MR head/base SHAs, allowed files, target and passing CI.
+- Local review receipts bound to exact bundle; stale and conflicting decisions rejected.
+- Event-ID conflicts return 409; JSON/origin/CSRF checks and local Host protection.
+- Five-second socket timeouts, bounded concurrent handlers and local retention.
+- Storage errors return 503; negative lengths return 400; no import-created DB.
+- Persistent local evidence, separate external assets, strict CSP, responsive UI.
+- Production image excludes defect fixtures and disallows enabling demo mutations.
+- Real Duo session produced MR !1; independent container verification completed.
 
-- Separate temporary checkout per gate stage; reject source mutations.
-- 128 fresh randomized pricing inputs checked with independent integer arithmetic.
-- Require the current incident's explicit total(10000,20,10)==8800 assertion.
-  This syntactic requirement is narrow and does not establish arbitrary test semantics.
-- Event ID/scenario conflicts produce HTTP 409.
-- JSON content type, same-origin checks, cross-site denial, per-server request
-  token for release mutations; token is a CSRF control, not user authentication.
-- Five-second socket timeout and 32 concurrent handler slots.
-- Storage failures produce 503; negative lengths produce 400.
-- No database created during import; default database anchored to repository.
-- Bounded local retention: 1000 events/incidents/request IDs; snapshot shows last
-  100 events/incidents. Deduplication expires after eviction, not infinite history.
-- Removed invented CI-pass and publicly-served-candidate claims.
-- Investigation component no longer has run_command.
-- Branch/MR pipeline deduplication rules; script entry points work consistently.
-- Separate defective source fixture and preparation command for real agent repair.
-
-## Still requires implementation or external validation
-
-- Hostile code isolation. Fresh copies and mutation checks are NOT an OS sandbox:
-  arbitrary Python may write outside its checkout or forge runner output.
-- Credentials-free, network-restricted read-only runner and protected validation
-  source for real repair MR CI. CODEOWNERS alone cannot enforce protection.
-- Defective GitLab branch, live Duo session, repair MR, and platform YAML validation.
-- Cloud deployment, actual served incident, scanned production image.
-- Fixed acceptance cases are not secret; randomized properties resist hardcoded
-  fixtures but cannot guarantee absence of adversarial behavior.
-- Local simulated defect still resides in controller and ships in the current
-  image; demo mutation routes remain off by default. Production separation pending.
-- Controller evaluation is a fixture smoke test, not a useful agent benchmark.
-- CSP still allows inline script/style pending asset extraction.
+Remaining integration boundaries:
+- The protected validation job template still requires an independent protected
+  GitLab project/ref and runner configuration; ordinary MR CI is not equivalent.
+- Docker and prompt restrictions do not prove general hostile-code safety.
+- Fractional-cent rounding is explicitly half-up in the original working app
+  and the repaired app; the independent oracle follows that contract.
+- Cloud deployment, tagged HTTP candidate verification and promotion are separate.
+- One known incident is demonstrated, not a statistically meaningful agent benchmark.

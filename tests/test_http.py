@@ -50,3 +50,42 @@ class HTTPTests(unittest.TestCase):
         for exc in [StateError('version'), sqlite3.OperationalError('storage'), OSError('disk')]:
             with patch.object(self.server.controller,'snapshot',side_effect=exc):
                 self.assertEqual(self.request('GET','/api/state')[0],503)
+
+    def test_dns_rebinding_host_rejected(self):
+        self.assertEqual(self.request('GET','/api/state', extra={'Host':'attacker.example'})[0],403)
+
+    def test_evidence_endpoint_explicitly_unavailable(self):
+        status,body=self.request('GET','/api/evidence')
+        self.assertEqual(status,200)
+        self.assertFalse(body['available'])
+
+    def test_review_mutation_requires_token(self):
+        self.assertEqual(self.request('POST','/api/reviews', {}, {'X-Release-Token':''})[0],403)
+
+    def test_missing_evidence_review_rejected(self):
+        self.assertEqual(self.request('POST','/api/reviews', {'fingerprint':'none','decision':'approved'})[0],409)
+
+    def test_external_assets_served_with_strict_csp(self):
+        c=HTTPConnection('127.0.0.1',self.server.server_port,timeout=3)
+        c.request('GET','/app.js')
+        response=c.getresponse()
+        self.assertEqual(response.status,200)
+        self.assertNotIn('unsafe-inline',response.getheader('Content-Security-Policy'))
+        self.assertIn(b'refreshEvidence',response.read())
+        c.close()
+
+    def test_end_to_end_review_receipt(self):
+        import tempfile
+        from pathlib import Path
+        from app.evidence import Evidence
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'evidence.json'
+            path.write_text(json.dumps({'schema_version':1,'ready_for_review':True,'repair':{'sha':'a'*40}}))
+            self.server.evidence=Evidence(path,Path(directory)/'reviews.db')
+            status,evidence=self.request('GET','/api/evidence')
+            self.assertEqual(status,200)
+            status,receipt=self.request('POST','/api/reviews',{'fingerprint':evidence['fingerprint'],'decision':'approved'})
+            self.assertEqual(status,200)
+            self.assertEqual(receipt['candidate_sha'],'a'*40)
+            self.assertEqual(self.request('GET','/api/evidence')[1]['review'],receipt)
+            self.assertEqual(self.server.controller.active,'stable')

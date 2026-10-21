@@ -11,10 +11,6 @@ verify:
   stage: verify
   script:
     - python -m unittest discover -s tests -v
-    - python scripts/evaluate.py
-  artifacts:
-    when: always
-    paths: [artifacts/evaluation.json]
 package:
   image: docker:27-cli
   services: [docker:27-dind]

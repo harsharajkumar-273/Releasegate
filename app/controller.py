@@ -90,7 +90,7 @@ class Controller:
                     self.event('rollback', 'Business invariant failed. Previous working revision restored.', revision=previous)
                     incident = {'schema_version': 1, 'id': max((row['id'] for row in self.incidents), default=0) + 1, 'event_id': event_id, 'created_at': datetime.now(timezone.utc).isoformat(), 'mode': 'local', 'candidate': candidate, 'status': 'awaiting_duo', 'failures': failed, 'previous_revision': previous, 'reproduction': {'command': 'python3 -m scripts.reproduce_incident incident.json', 'implementation': 'app.controller.seeded_defect', 'note': 'Seeded local defect; not a deployed GitLab commit'}, 'repair_constraints': {'allowed_changes': ['app/checkout.py', 'tests/regressions/*.py'], 'max_attempts': 2, 'production_approval_required': True}}
                     self.incidents.append(incident)
-                    self.event('incident', 'Incident evidence captured. Real Duo investigation requires GitLab onboarding.', incident_id=incident['id'])
+                    self.event('incident', 'Local fixture evidence captured. Use the configured GitLab flow for a separate real agent run.', incident_id=incident['id'])
                     result = {'status': 'rolled_back', 'active_revision': self.active, 'results': results, 'incident': incident}
                 else:
                     self.event('verified', 'All user outcome contracts passed. Candidate retained.')

@@ -12,6 +12,8 @@ IGNORE = {'.git', '__pycache__', '.venv', 'artifacts', '.env'}
 
 
 def inventory(root):
+    if not root.is_dir():
+        raise ValueError('Verification source directory does not exist')
     files = {}
     for path in root.rglob('*'):
         if any(part in IGNORE for part in path.relative_to(root).parts):
@@ -58,11 +60,13 @@ def run(root, code, timeout=20, backend='local'):
 def validate(baseline, candidate, backend='local'):
     baseline, candidate = Path(baseline).resolve(), Path(candidate).resolve()
     before, after = inventory(baseline), inventory(candidate)
+    def tree_fingerprint(files):
+        return hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
     changed = sorted(p for p in before.keys() | after.keys() if before.get(p) != after.get(p))
     permitted = lambda p: p == 'app/checkout.py' or (p.startswith('tests/regressions/') and p.endswith('.py') and p not in before)
     forbidden = [p for p in changed if not permitted(p)]
     added_tests = [p for p in changed if p.startswith('tests/regressions/test_') and p.endswith('.py')]
-    report = {'scope': 'Trusted local validation' if backend == 'local' else 'Read-only container validation', 'backend': backend, 'changed_files': changed, 'forbidden_changes': forbidden, 'passed': False}
+    report = {'scope': 'Trusted local validation' if backend == 'local' else 'Read-only container validation', 'backend': backend, 'changed_files': changed, 'forbidden_changes': forbidden, 'passed': False, 'baseline_fingerprint': tree_fingerprint(before), 'candidate_fingerprint': tree_fingerprint(after)}
     if forbidden or not added_tests:
         report['reason'] = 'Protected files changed or no new regression test supplied'
         return report
@@ -99,6 +103,7 @@ def validate(baseline, candidate, backend='local'):
     import secrets
     inputs = [{k: row[k] for k in ('subtotal_cents', 'discount_percent', 'tax_percent')} for row in oracle.CASES]
     inputs += [dict(subtotal_cents=secrets.randbelow(10000001), discount_percent=secrets.randbelow(101), tax_percent=secrets.randbelow(101)) for _ in range(128)]
+    report['property_cases'] = len(inputs)
     expected = [(row['subtotal_cents'] * (100-row['discount_percent']) * (100+row['tax_percent']) + 5000) // 10000 for row in inputs]
     code = 'import json; from app.checkout import total; print(json.dumps([total(**row) for row in ' + repr(inputs) + ']))'
     report['contracts'] = stage(candidate, code)

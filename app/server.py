@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 from uuid import uuid4
 from app.controller import Controller, EventConflict
 from app.storage import StateError
+from app.evidence import Evidence, EvidenceError
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / 'web'
@@ -38,11 +39,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         try:
+            if self.server.demo_enabled and not self.local_host():
+                return self.reply({'error': 'Untrusted local Host'}, 403)
             self.get()
-        except (sqlite3.Error, OSError, StateError):
+        except (sqlite3.Error, OSError, StateError, EvidenceError):
             self.reply({'error': 'Service storage unavailable'}, 503)
 
     def get(self):
+        if self.path == '/api/evidence':
+            return self.reply(self.server.evidence.snapshot())
         if self.path == '/health':
             return self.reply({'status': 'ok'})
         if self.path == '/api/state':
@@ -72,15 +77,20 @@ class Handler(BaseHTTPRequestHandler):
             return
         self.reply({'error': 'Not found'}, 404)
 
+    def local_host(self):
+        return urlsplit('http://' + self.headers.get('Host', '')).hostname in ('127.0.0.1', 'localhost', '::1')
+
     def do_POST(self):
         try:
+            if self.server.demo_enabled and not self.local_host():
+                return self.reply({'error': 'Untrusted local Host'}, 403)
             if self.headers.get_content_type() != 'application/json':
                 return self.reply({'error': 'Expected application/json'}, 415)
             origin = self.headers.get('Origin')
             host = self.headers.get('Host', '')
             if self.headers.get('Sec-Fetch-Site') == 'cross-site' or (origin and (urlsplit(origin).scheme not in ('http', 'https') or urlsplit(origin).netloc != host)):
                 return self.reply({'error': 'Cross-origin request denied'}, 403)
-            if self.path == '/api/releases':
+            if self.path in ('/api/releases', '/api/reviews'):
                 if not self.server.demo_enabled:
                     return self.reply({'error': 'Demo releases are disabled'}, 403)
                 if not hmac.compare_digest(self.headers.get('X-Release-Token', ''), self.server.release_token):
@@ -99,6 +109,11 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(data, dict):
                 raise ValueError('Expected object')
             controller = self.server.controller
+            if self.path == '/api/reviews':
+                try:
+                    return self.reply(self.server.evidence.record_review(data.get('fingerprint'), data.get('decision')))
+                except EvidenceError as exc:
+                    return self.reply({'error': str(exc)}, 409)
             if self.path == '/api/checkout':
                 keys = ('subtotal_cents', 'discount_percent', 'tax_percent')
                 values = {key: data[key] for key in keys}
@@ -116,7 +131,7 @@ class Handler(BaseHTTPRequestHandler):
             self.reply({'error': 'Event ID conflicts with prior request'}, 409)
         except TimeoutError:
             self.reply({'error': 'Request timed out'}, 408)
-        except (sqlite3.Error, OSError, StateError):
+        except (sqlite3.Error, OSError, StateError, EvidenceError):
             self.reply({'error': 'Service storage unavailable'}, 503)
         except (ValueError, KeyError, TypeError, UnicodeError):
             self.reply({'error': 'Invalid request payload'}, 400)
@@ -124,7 +139,8 @@ class Handler(BaseHTTPRequestHandler):
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
-    def __init__(self, address, controller, demo_enabled=False):
+    def __init__(self, address, controller, demo_enabled=False, evidence=None):
+        self.evidence = evidence or Evidence()
         self.controller = controller
         self.demo_enabled = demo_enabled
         self.release_token = secrets.token_urlsafe(32)
@@ -148,8 +164,8 @@ class Server(ThreadingHTTPServer):
             self.slots.release()
 
 
-def create_server(address, state_path=None, demo_enabled=False):
-    return Server(address, Controller(state_path), demo_enabled)
+def create_server(address, state_path=None, demo_enabled=False, evidence_path=None, review_db=None):
+    return Server(address, Controller(state_path), demo_enabled, Evidence(evidence_path, review_db))
 
 
 if __name__ == '__main__':
@@ -159,6 +175,10 @@ if __name__ == '__main__':
     demo = os.getenv('ALLOW_DEMO_RELEASES', '0') == '1'
     if os.getenv('RECOVERY_MODE') == 'production' and demo:
         raise RuntimeError('Demo releases cannot be enabled in the production image')
-    server = create_server((host, port), state_path, demo)
+    evidence_path = Path(os.getenv('EVIDENCE_PATH', str(ROOT / 'artifacts/evidence.json')))
+    if not evidence_path.exists():
+        evidence_path = ROOT / 'evidence/published-repair.json'
+    production = os.getenv('RECOVERY_MODE') == 'production'
+    server = create_server((host, port), None if production else state_path, demo, evidence_path, None if production else ROOT / 'artifacts/reviews.sqlite3')
     print(f'Release recovery local milestone: http://{host}:{port}', flush=True)
     server.serve_forever()
