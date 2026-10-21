@@ -18,6 +18,19 @@ charge is $88. Health checks and the basic standard/tax-exempt checks miss it.
   mutations or forbidden file changes. This is one incident, not a reliability
   benchmark or a configured protected remote CI gate.
 
+## Trust layer
+
+Canaries catch the silent failure, Duo proposes the fix, an adversarial verifier
+tries to break it, and only evidence-backed patches reach a human. See
+[docs/trust-layer.md](docs/trust-layer.md). Try it with no network:
+
+```sh
+python3 -m scripts.canary --selftest
+python3 -m scripts.demo_adversarial
+```
+
+These are deterministic checks of known cheat shapes, not an agent benchmark.
+
 ## Run the product
 
 Python 3.10+; no Python packages required.
