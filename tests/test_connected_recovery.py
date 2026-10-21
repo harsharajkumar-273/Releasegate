@@ -76,7 +76,8 @@ class ConnectionTests(unittest.TestCase):
             self.assertEqual(repeated['candidate_sha'],SHA)
             self.assertEqual(json.loads((output.parent/'evidence.json').read_text())['repair']['iid'],3)
             self.assertEqual(len(api.posts),2)
-            self.assertEqual(api.posts[1][1]['variables'],[{'key':'MR_IID','value':'3'}])
+            self.assertEqual(api.posts[1][1]['inputs'],{'mr_iid':'3'})
+            self.assertNotIn('variables',api.posts[1][1])
 
     def test_stale_independent_artifact_cannot_mark_ready(self):
         with tempfile.TemporaryDirectory() as directory,patch('builtins.print'):
