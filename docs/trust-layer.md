@@ -23,10 +23,15 @@ pattern only when every wrong amount matches it.
 
 Exit code 2 means an incident was captured in `artifacts/canary-incident.json`.
 
-Limits: the canary observes and records. It does not post to GitLab, deploy, or roll
-back. The existing operator bridge (`scripts/incident_to_repair.py`) accepts only
-verified cloud-drill reports, so a canary incident is not yet wired into it; handing
-one to Duo is a manual operator step.
+Handoff: `python3 -m scripts.incident_to_repair --incident artifacts/canary-incident.json`
+previews a canary incident; `--apply` posts to issue #2 and triggers Duo exactly as for a
+cloud drill. The bridge re-derives every field from numbers (inputs, a recomputed
+expected amount, the observed amount) and one fixed defect label, so canary text can
+never reach the agent prompt. It rejects forged or malformed incidents.
+
+Limits: the canary observes and records. It does not deploy, roll back, or merge.
+A canary-triggered Duo run has been tested with a stub GitLab API only; no live
+canary -> Duo -> CI run has been demonstrated.
 
 ## 2. Adversarial verifier (`scripts/adversarial_verify.py`)
 
@@ -64,5 +69,10 @@ samples only 128 random inputs and a half-cent case is rare among them. That gap
   answers), so it can reject unusual but correct code.
 - Candidate code is executed. Use the docker backend in a disposable runner for
   untrusted submissions; the local backend is for trusted inputs.
-- The adversarial verifier is not yet a job in the protected validator project.
-  Adding it there is an owner step: republish the scripts to the validator's main.
+- `scripts/verify_published_repair.py` now runs the adversarial verifier (docker backend)
+  after the gate and fails the validation if it breaks the candidate. `collect_evidence.py`
+  records the attack results and requires them for `ready_for_review`, and the bridge
+  refuses CI evidence without a passing adversarial result. This is tested with stubs.
+  The protected validator project runs its own copy of the scripts: until the owner
+  republishes them to its main, its evidence lacks the adversarial result and the bridge
+  will refuse it. The already-published MR !1 evidence predates this stage.

@@ -12,6 +12,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from scripts.collect_evidence import get
 from scripts.validate_repair import validate
+from scripts.adversarial_verify import attack
 
 ROOT=Path(__file__).resolve().parents[1]
 REPOSITORY='https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase.git'
@@ -46,6 +47,12 @@ def verify_published(output_dir, mr_iid=1):
             git(['-C',str(repository),'worktree','add','--quiet','--detach',str(path),sha])
         print('Running independent read-only Docker stages...',flush=True)
         report=validate(baseline,candidate,backend='docker')
+        if report.get('passed'):
+            print('Running adversarial verifier on the candidate...',flush=True)
+            report['adversarial']=attack(candidate,backend='docker')
+            if not report['adversarial']['passed']:
+                report['passed']=False
+                report['reason']='Adversarial verifier broke the candidate'
         report_path=output_dir/'isolated-duo-repair.json'
         temporary=report_path.with_suffix('.tmp')
         temporary.write_text(json.dumps(report,indent=2))

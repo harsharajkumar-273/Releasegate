@@ -49,7 +49,7 @@ class FakeAPI:
         if path.endswith('/pipeline'):return {'id':99,'sha':'d'*40,'web_url':'https://gitlab.com/example/pipeline/99'}
         if path.endswith('/pipelines/99'):return {'id':99,'sha':'d'*40,'status':'success'}
         if '/pipelines/99/jobs?' in path:return [{'id':100,'name':'validate_published_repair','status':'success'}]
-        if path.endswith('/evidence.json'):return {'ready_for_review':True,'validation':{'bound_to_source':True,'backend':'docker'},'repair':{'iid':3,'sha':'e'*40 if self.stale else SHA}}
+        if path.endswith('/evidence.json'):return {'ready_for_review':True,'validation':{'bound_to_source':True,'backend':'docker','adversarial':{'passed':True}},'repair':{'iid':3,'sha':'e'*40 if self.stale else SHA}}
         raise AssertionError(path)
 
 
