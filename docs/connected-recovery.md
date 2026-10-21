@@ -35,6 +35,13 @@ operator drill is tested with stubs; a live run of that script is still pending.
 The retained private service scales to zero, but build/image/service charges can
 apply. Cleanup is a separate owner action after preserving evidence.
 
+## 2b. Alternative trigger: a semantic canary incident
+
+`python3 -m scripts.canary SERVICE_URL --max-runs 10` writes
+`artifacts/canary-incident.json` when live checkout returns wrong amounts. Pass it to
+step 3 with `--incident artifacts/canary-incident.json`. Tested with stubs only. The
+validator project must have the updated scripts (adversarial stage) before `--apply`.
+
 ## 3. Preview the agent request, then explicitly start it
 
 On the Mac (which already has GitLab HTTPS credentials):

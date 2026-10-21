@@ -23,6 +23,7 @@ SCENARIOS = [
     ('Large basket', 10000000, 15, 8),
 ]
 ALLOWED_CHANGES = ['app/checkout.py', 'tests/regressions/*.py']
+SAME_SUBTOTAL_PATTERN = 'discount and tax applied to the same subtotal instead of tax on the discounted amount'
 
 
 def oracle(subtotal_cents, discount_percent, tax_percent):
@@ -59,7 +60,7 @@ def suspected_pattern(failures):
     if wrong and len(wrong) == len(failures) and all(
             row['actual_cents'] == round(row['subtotal_cents'] * (100 + row['tax_percent'] - row['discount_percent']) / 100)
             for row in wrong):
-        return 'discount and tax applied to the same subtotal instead of tax on the discounted amount'
+        return SAME_SUBTOTAL_PATTERN
     return None
 
 
@@ -72,7 +73,7 @@ def incident_from_canary(report, target):
         raise ValueError('A passing canary is not an incident')
     failures = report['failures'][:10]
     digest = hashlib.sha256(json.dumps(failures, sort_keys=True).encode()).hexdigest()
-    return {'schema_version': 1, 'mode': 'canary', 'status': 'awaiting_duo', 'id': digest[:12],
+    return {'schema_version': 1, 'mode': 'canary', 'status': 'awaiting_duo', 'id': digest[:12], 'event_id': digest[:32],
             'trigger': 'semantic_canary', 'target': target, 'created_at': report['checked_at'],
             'checks': report['checks'], 'failed': report['failed'], 'failures': failures,
             'suspected_pattern': suspected_pattern(failures),
