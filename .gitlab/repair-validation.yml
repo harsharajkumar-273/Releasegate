@@ -1,11 +1,17 @@
+spec:
+  inputs:
+    mr_iid:
+      type: string
+      default: "1"
+      regex: '^[1-9][0-9]{0,5}$'
+      description: Public Showcase repair MR number
+---
 # Owner-controlled source on protected main. Candidate code only runs in
 # read-only, networkless containers inside the ephemeral job's Docker daemon.
 workflow:
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true" && ($CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "api")'
     - when: never
-variables:
-  MR_IID: "1"
 stages: [verify]
 validate_published_repair:
   stage: verify
@@ -26,7 +32,7 @@ validate_published_repair:
     - mkdir -p "$CI_PROJECT_DIR/artifacts/tmp"
     - export TMPDIR="$CI_PROJECT_DIR/artifacts/tmp"
   script:
-    - python3 scripts/verify_published_repair.py --mr "$MR_IID"
+    - python3 scripts/verify_published_repair.py --mr "$[[ inputs.mr_iid ]]"
   after_script:
     - rm -rf artifacts/tmp
   artifacts:

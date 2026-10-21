@@ -7,7 +7,7 @@ by the owner; do not present those commands as agent-driven recovery.
 ## 1. Publish the prepared source
 
 From the Mac workspace, push the app branch and the separate validator main.
-The private validator must have the updated scripts AND its MR_IID parameter in
+The private validator must have the updated scripts AND its mr_iid input in
 .gitlab-ci.yml. Its CI source stays separate from the candidate project.
 
 ## 2. Export existing real cloud evidence
@@ -55,7 +55,7 @@ does not register a flow.
 The bridge checks private-project membership (owner only), protected validator
 main, and owner identity. It waits for a NEW draft MR with the incident marker in
 its title, waits for that MR's pipeline, triggers private validator main with
-MR_IID, and retrieves its successful artifacts. It rejects a changed candidate
+the validated mr_iid input, and retrieves its successful artifacts. It rejects a changed candidate
 SHA, wrong target, stale or mismatched evidence, or failed validation.
 Only one local process may operate on a given output state file. Checkpoints
 and an owner-note search avoid repeating the mention after an interruption.

@@ -144,7 +144,7 @@ def _connect(report,output,api,timeout=600,wait=await_value):
         # Trigger only trusted private-project main; the MR number selects public
         # source data, never a command, URL, validator ref, or credential.
         pipeline=api.request(f'/projects/{VALIDATOR}/pipeline','POST',{'ref':'main',
-            'variables':[{'key':'MR_IID','value':str(iid)}]})
+            'inputs':{'mr_iid':str(iid)}})
         if pipeline['sha']!=trusted_sha:raise ValueError('Validator main changed; inspect the new source before retrying')
         checkpoint('independent_ci_running',validation_pipeline_id=pipeline['id'],validation_pipeline_url=pipeline['web_url'],trusted_validator_sha=pipeline['sha'])
     pipeline=wait(lambda:api.request(f'/projects/{VALIDATOR}/pipelines/{state["validation_pipeline_id"]}'),
