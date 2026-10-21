@@ -92,6 +92,8 @@ async function pollVerification() {
     const job=await api('/api/verification-jobs');
     verificationRunning=job.status==='running';
     verificationFailed=job.status==='failed';
+    $('verification-status').classList.toggle('running',verificationRunning);
+    $('verification-status').classList.toggle('failed',verificationFailed);
     $('verification-status').textContent=verificationRunning ? 'Running real GitLab source fetch and independent Docker validation…' : (job.message || 'No verification job running.');
     if (!verificationRunning) {
       clearInterval(verificationPoll); verificationPoll=null;
@@ -111,3 +113,21 @@ $('reverify').addEventListener('click',async()=>{
 pollVerification().then(()=>{
   if (verificationRunning && !verificationPoll) verificationPoll=setInterval(pollVerification,2000);
 });
+
+// Keep navigation aligned with the section in view, including direct links.
+const sectionLinks = Array.from(document.querySelectorAll('nav a'));
+function selectSection(id) {
+  sectionLinks.forEach(link => {
+    const selected=link.getAttribute('href')==='#'+id;
+    link.classList.toggle('active',selected);
+    if (selected) link.setAttribute('aria-current','location');
+    else link.removeAttribute('aria-current');
+  });
+}
+selectSection(location.hash.slice(1) || 'overview');
+window.addEventListener('hashchange',()=>selectSection(location.hash.slice(1) || 'overview'));
+const sectionObserver=new IntersectionObserver(entries=>{
+  const visible=entries.filter(entry=>entry.isIntersecting).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top);
+  if (visible.length) selectSection(visible[0].target.id);
+},{rootMargin:'-10% 0px -55% 0px',threshold:0});
+document.querySelectorAll('main section[id]').forEach(section=>sectionObserver.observe(section));
