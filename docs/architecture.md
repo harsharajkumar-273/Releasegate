@@ -1,54 +1,42 @@
-# Architecture and milestone boundaries
+# Architecture
 
-## Implemented locally
+## Actual GitLab agent workflow
 
-Python checkout application → independent contract fixtures → local revision
-router → incident evidence. Standard-library HTTP server serves the lab UI.
-The intentionally defective calculator charges 9000 instead of 8800 cents for
-subtotal=10000, discount=20%, tax=10%. Existing basic tests miss this interaction;
-independent acceptance checks expose it. Recovery restores the previous revision.
-Duplicate release events are deduplicated transactionally. Missing evidence holds
-promotion. The HTTP server stores local state in SQLite; evidence and event
-deduplication survive restart. Tests may use an in-memory controller.
+Issue #2 mention → static investigator reads incident/discount-tax remotely →
+repair component fetches that branch → regression commit → fixed application
+commit → publish repair branch → draft MR targeting incident/discount-tax → CI.
+MR !1 at 729c4e8 is a real output of that flow. The main branch originally held
+only onboarding; explicit source/target configuration avoids inspecting it.
+No merge or deployment occurs inside the repair flow.
 
-## Not yet implemented or validated
+## Independent verification and product evidence
 
-- Real GitLab Duo execution, registration, triggers, and repair MRs.
-- Real Cloud Run deployments, revision routing, metrics, or cloud rollback.
-- Shared cloud persistence and distributed event deduplication across hosts.
-- Protected independent verification executed outside the repair branch.
-- Signed artifact provenance, scanned containers, and production approvals.
-- Agent-produced regression tests and measured agent repair success.
+The trusted validator compares allowed files and runs new regressions against
+fresh defective and repaired checkouts. Docker stages mount source read-only,
+remove network/capabilities and bound resources. Existing tests and 131 pricing
+cases must also pass. The validator records source fingerprints. The collector
+requires clean checkouts at the published MR base/head, matches those fingerprints,
+and fetches CI state from GitLab. It atomically emits a sanitized snapshot.
 
-The checked-in Duo flow is a configuration draft based on official GitLab v1
-flow documentation. It must be registered and exercised on the provisioned
-hackathon project. It does not automatically execute by existing in the repo.
-The CI pipeline packages containers with Docker-in-Docker, which requires a
-compatible runner. Cloud deployment is deliberately a separate next milestone.
+The local web app reads that bundle, labels its timestamp, and supports local
+review receipts keyed to its complete digest. Changed evidence requires a new
+review. These receipts do not alter GitLab approvals or production traffic.
+The production image serves the checked-in public snapshot read-only.
 
-## Intended cloud workflow
+## Local lab
 
-MR → CI → immutable container → tagged Cloud Run candidate → independent HTTP
-journeys → release decision. Failed candidate never receives broad traffic;
-previous stable revision remains available. Incident triggers Duo investigation
-and a repair branch. Protected CI checks verify the original defective commit
-fails the new regression test and the repaired commit passes. Human approval
-promotes the verified candidate. Use fixed service/revision allowlists and
-short-lived identity; repair agents do not receive cloud write credentials.
+Fixture calculators → independent literal acceptance fixtures → exclusive local
+revision evaluation → incident and event evidence. The faulty local calculator
+is never served concurrently over HTTP. No CI or agent is invoked by lab buttons.
+SQLite transactions preserve local state and deduplicate the last 1000 events;
+UI snapshots retain 100 events/incidents. Release request tokens, JSON/origin and
+local Host checks defend browser mutation routes. Local receipts are not user
+authentication and are disabled in production.
 
-## References
+## Separate deployment stage
 
-- https://docs.gitlab.com/user/duo_agent_platform/flows/custom_flows_schema/
-- https://docs.gitlab.com/user/duo_agent_platform/flows/claude-edit-v1-flow-registry/
-- https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration
-
-## Second milestone: repair evidence
-
-The lab exports versioned incident JSON and supports deterministic reproduction.
-The differential repair validator compares baseline/candidate inventories before
-execution, rejects protected-file changes and symlinks, runs the new regression
-against both versions, and independently checks baseline acceptance fixtures.
-Tests cover a verified repair, fake reproduction, invalid imports, unchanged
-faulty code, and modified contracts. This gate does not create repairs or pretend
-to be Duo. Credential-free subprocesses and timeouts reduce accidental leakage
-and hangs but are not an OS security sandbox.
+scripts/cloud_release.py prepares a tagged, zero-broad-traffic Cloud Run candidate,
+checks real HTTP outcomes, and restores stable routing on failure. Passing
+verification waits for human approval. This code has unit tests with stubbed
+cloud commands; no live cloud deployment is currently claimed. Protected remote
+validation project/runner settings remain an external integration requirement.

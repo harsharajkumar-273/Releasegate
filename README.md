@@ -1,85 +1,100 @@
-# Release recovery lab
+# Checkout Release Recovery
 
-Catch incorrect checkout outcomes even when health checks and basic tests pass.
-Restore the working local revision and capture evidence for a GitLab Duo repair.
-This is the first local milestone, not a finished hackathon submission.
+A supervised GitLab Duo workflow that turns a checkout pricing failure into a
+regression-tested repair MR, with independent validation and reviewable evidence.
 
-## Run
+The defect: a $100 subtotal, 20% discount and 10% tax produces a $90 charge when
+the discount and tax are incorrectly applied to the same subtotal. The intended
+charge is $88. Health checks and the basic standard/tax-exempt checks miss it.
 
-Requires Python 3.10+; no dependencies.
+## Verified real agent work
+
+- Source defect: `incident/discount-tax`, commit `8d3f9f2`.
+- Duo-generated repair: `repair/discount-tax-regression`, commit `729c4e8`.
+- [Draft repair MR !1](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/merge_requests/1)
+- [Passing MR pipeline](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/pipelines/2945208887)
+- Independent local Docker validation: regression fails before, passes after;
+  full repaired suite passes; 131 independent pricing cases pass; no source
+  mutations or forbidden file changes. This is one incident, not a reliability
+  benchmark or a configured protected remote CI gate.
+
+## Run the product
+
+Python 3.10+; no Python packages required.
 
 ```sh
 ALLOW_DEMO_RELEASES=1 python3 -m app.server
 ```
 
-Open http://127.0.0.1:8080. Run the faulty release, inspect the 9000 vs 8800 cent
-failure, and check the restored checkout. Healthy and missing-evidence scenarios
-show when the controller retains or holds a release. All amounts are synthetic;
-there is no payment integration.
+Open http://127.0.0.1:8080. The control room includes:
+
+1. Published repair evidence: exact commit, files, pipeline and Docker gates.
+2. Local review receipts bound to the evidence bundle, not an arbitrary branch.
+3. An interactive fixture lab with faulty, healthy and missing-evidence cases.
+4. Persistent local incident JSON, reproducible contracts and decision timeline.
+
+The lab never pretends to invoke Duo or route cloud traffic. Recording approval
+is local only; it does not approve the GitLab MR, merge, or deploy. Production
+builds disable review mutations and local fixture scenarios.
+
+## Verify
 
 ```sh
 python3 -m unittest discover -s tests -v
-python3 scripts/evaluate.py
-python3 -m scripts.verify_live http://127.0.0.1:8080
+node --check web/app.js
 ```
 
-`artifacts/evaluation.json` records deterministic controller checks, not agent
-evaluations. UI labels distinguish local routing from cloud execution.
-Demo release controls are disabled by default; enable only for a local session.
-
-## GitLab next steps
-
-1. Complete https://contributors.gitlab.com/transcend-hackathon onboarding.
-2. Push this repository to the provisioned project and run its CI pipeline.
-3. In the AI Catalog register `.gitlab/duo/flows/recovery.yaml` as a custom flow;
-   enable it for the project and configure an issue mention trigger.
-4. Configure flow execution with Python available and without deployment secrets.
-5. Exercise investigation/repair on a real defective branch and capture session
-   and MR evidence. The current flow configuration is not yet platform-tested.
-6. Add Google Cloud revision deployment and independent acceptance jobs, then
-   protect verification policy and production approval in GitLab settings.
-
-See docs/architecture.md for implementation boundaries and planned controls.
-
-## Incident handoff and differential repair gate
-
-After a faulty release, download incident JSON from the UI. Replay the captured
-failure with `python3 -m scripts.reproduce_incident incident-1.json`.
-
-For two trusted local checkouts of the same project, validate a proposed repair:
+To validate a repair independently with Docker running:
 
 ```sh
-python3 scripts/validate_repair.py --baseline /path/to/defective-checkout --candidate /path/to/repair-checkout
+python3 scripts/validate_repair.py --backend docker --baseline /path/to/defective-checkout --candidate /path/to/repair-checkout --output artifacts/isolated-duo-repair.json
+python3 scripts/collect_evidence.py --baseline /path/to/defective-checkout --candidate /path/to/repair-checkout
 ```
 
-The candidate may change only `app/checkout.py` and add Python files under
-`tests/regressions/`. Existing tests, contracts, and infrastructure remain
-protected by comparison. A new regression must produce an assertion failure on
-the baseline and pass on the candidate; existing tests and baseline acceptance
-contracts must pass on the candidate. Results go to artifacts/repair-validation.json.
+The collector fetches public MR metadata, verifies Git SHAs and matches the
+source inventory fingerprints to the validation report. It writes atomically.
+The UI labels the collection time: this is a snapshot, not a live GitLab feed.
+The checked-in evidence/published-repair.json is the sanitized published snapshot
+for repeatable previews. Recollect after the MR changes. Local review decisions
+are invalidated when the bundle changes.
 
-This executes Python from the supplied checkouts. It is for trusted local inputs,
-not a sandbox for hostile code. Run external repair submissions in credential-free,
-network-restricted disposable runners. CI must obtain the validation script and
-baseline contracts from a protected source, not the repair branch. Local incident
-reproduction uses the seeded calculator; real commit-based reproduction remains
-part of the GitLab integration milestone.
+Validation CLI defaults to Docker. Each stage runs with a fresh read-only source
+mount, no network, non-root user, no added capabilities, and CPU/memory/PID/time
+limits. There are no deployment secrets mounted. Docker is a security boundary,
+not a guarantee against kernel exploits. `--backend local` is only for trusted
+inputs. Agents must not control the trusted validator source or execution host.
 
-## Persistent local evidence
+## GitLab setup
 
-The server saves revision state, incidents, timeline events, and processed event
-IDs to `artifacts/state.sqlite3`. Restarting the server preserves this evidence.
-Set `STATE_DB` to choose another writable location. Releases commit their state
-in one SQLite transaction; failed writes roll back, and controllers sharing the
-same database serialize duplicate events. This is local disk persistence, not a
-cloud persistence solution. Cloud Run containers need an external shared store;
-their writable filesystem is not durable across instance replacement.
+AI → Flows → Managed → Checkout Release Recovery. Register the contents of
+`.gitlab/duo/flows/recovery.yaml`, enable the Mention trigger, and mention its
+service account on issue #2. The flow reads the incident branch explicitly,
+creates a new repair branch, records fail-before/pass-after evidence, pushes
+only permitted files, and creates a draft MR targeting incident/discount-tax.
 
+The checked-in flow definition does not update the AI Catalog automatically.
+Changing it requires publishing the new flow version in GitLab. Runner jobs need
+the gitlab--duo tag. `.gitlab/repair-validation.yml` is a separate protected-project
+job template: it is not automatically enforced on repair MRs.
 
-## Deployment preparation
+## Production packaging
 
-See deployment/README.md for the Cloud Run candidate-verification script and
-protected validation template. These are prepared tooling, not a live deployment
-or a configured protected CI gate. Repair validator CLI defaults to Docker;
-use --backend local only for trusted developer checkouts. Cloud release commands
-require a Cloud project, billing, authenticated gcloud, and a stable service.
+```sh
+docker build -t checkout-release-recovery .
+docker run --rm -p 8081:8080 checkout-release-recovery
+```
+
+The production image excludes fixtures and repair scripts, refuses enabling demo
+releases, serves the safe checkout API and the read-only evidence snapshot.
+Local SQLite state is bounded and restart-persistent; it is not cloud storage.
+See deployment/README.md for the next cloud stage.
+
+## Scope and submission
+
+Working now: Duo investigation/repair MR, GitLab CI, independent local container
+validation, local evidence/review UI, fixture simulation, production packaging.
+Not yet claimed: cloud deployment/rollback, automatic issue-triggered cloud loop,
+protected remote validation enforcement, broad agent success-rate measurements.
+
+See docs/demo-script.md and docs/submission.md for a grounded demo and draft
+submission. MIT license. All checkout transactions are synthetic.

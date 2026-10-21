@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "collected_at": "2026-10-21T05:21:49.415242+00:00",
+  "ready_for_review": true,
+  "repair": {
+    "sha": "729c4e82d67c0c50cc8ffae80deb14f026c280cb",
+    "base_sha": "8d3f9f21dc1cddde45327f434c08f2d67bc97f84",
+    "url": "https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/merge_requests/1",
+    "title": "Draft: Fix discount-then-tax total in checkout (total(10000,20,10) = 8800)",
+    "source_branch": "repair/discount-tax-regression",
+    "target_branch": "incident/discount-tax",
+    "state": "opened",
+    "draft": true,
+    "files": [
+      "app/checkout.py",
+      "tests/regressions/__init__.py",
+      "tests/regressions/test_discount_tax.py"
+    ]
+  },
+  "pipeline": {
+    "status": "success",
+    "url": "https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/pipelines/2945208887"
+  },
+  "validation": {
+    "passed": true,
+    "backend": "docker",
+    "bound_to_source": true,
+    "stages": {
+      "before": {
+        "exit_code": 1,
+        "source_unchanged": true
+      },
+      "after": {
+        "exit_code": 0,
+        "source_unchanged": true
+      },
+      "existing_tests": {
+        "exit_code": 0,
+        "source_unchanged": true
+      },
+      "contracts": {
+        "exit_code": 0,
+        "source_unchanged": true
+      }
+    },
+    "property_cases": 131
+  },
+  "scope": "One published Duo repair. Local Docker validation; protected remote gate and cloud deployment remain separate.",
+  "cloud": {
+    "status": "not_deployed"
+  }
+}
