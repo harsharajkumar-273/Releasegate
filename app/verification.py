@@ -20,17 +20,19 @@ class VerificationJob:
     def snapshot(self):
         with self.lock: return deepcopy(self.current)
 
-    def start(self):
+    def start(self,mr_iid=1):
+        if type(mr_iid) is not int or not 1 <= mr_iid <= 1000000:
+            raise ValueError('Invalid merge request number')
         with self.lock:
             if self.current['status']=='running': return deepcopy(self.current)
-            self.current={'id':uuid4().hex,'status':'running','started_at':datetime.now(timezone.utc).isoformat()}
+            self.current={'id':uuid4().hex,'mr_iid':mr_iid,'status':'running','started_at':datetime.now(timezone.utc).isoformat()}
             self.completed.clear()
             result=deepcopy(self.current)
         Thread(target=self.finish,daemon=True).start()
         return result
 
     def run(self):
-        result=subprocess.run([sys.executable,str(ROOT/'scripts/verify_published_repair.py')],
+        result=subprocess.run([sys.executable,str(ROOT/'scripts/verify_published_repair.py'),'--mr',str(self.current['mr_iid'])],
                               cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.STDOUT,timeout=240)
         return result.returncode==0
 

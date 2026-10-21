@@ -1,0 +1,6 @@
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: [build, -t, '${_STABLE_IMAGE}', .]
+  - name: gcr.io/cloud-builders/docker
+    args: [build, -f, deployment/drill.Dockerfile, -t, '${_FAULT_IMAGE}', .]
+images: ['${_STABLE_IMAGE}', '${_FAULT_IMAGE}']
