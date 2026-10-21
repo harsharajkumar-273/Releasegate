@@ -107,7 +107,11 @@ See deployment/README.md for the next cloud stage.
 
 Working now: Duo investigation/repair MR, GitLab CI, independent local container
 validation, local evidence/review UI, fixture simulation, production packaging.
-Not yet claimed: cloud deployment/rollback, automatic issue-triggered cloud loop,
+Public Cloud Run deployment: https://checkout-release-recovery-16890129443.us-central1.run.app
+Three live checkout contracts and disabled mutation endpoints were independently
+checked on October 21, 2026; see evidence/cloud-public-verification.json.
+
+Not yet claimed: cloud rollback, automatic issue-triggered cloud loop,
 protected remote validation enforcement, broad agent success-rate measurements.
 
 See docs/demo-script.md and docs/submission.md for a grounded demo and draft

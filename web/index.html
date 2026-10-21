@@ -38,7 +38,7 @@
 <div>
 <span class="breadcrumb">SHOWCASE</span>
 <span class="separator">/</span>Release assurance</div>
-<span class="badge">LOCAL CONTROL ROOM</span>
+<span class="badge" id="environment-badge">LOCAL CONTROL ROOM</span>
 </header>
     <section id="overview" class="hero">
 <div class="hero-copy"><div class="eyebrow hero-eyebrow"><span class="live-dot"></span> BEYOND THE GREEN PIPELINE</div>
@@ -70,8 +70,8 @@
 </article>
 <article>
 <div class="metric-top"><span class="label">Production deployment</span><span class="metric-icon muted">◇</span></div>
-<strong class="muted">Not deployed</strong>
-<span class="hint">Cloud integration is separate</span>
+<strong class="muted" id="cloud-status">Checking environment…</strong>
+<span class="hint" id="cloud-hint">Deployment environment</span>
 </article>
 </div>
     <div id="notice" class="notice" role="status" aria-live="polite"></div>
@@ -159,7 +159,7 @@
       <article class="panel checkout-card">
 <div class="panel-top">
 <h3>Customer checkout</h3>
-<span class="badge">LIVE LOCAL REQUEST</span>
+<span class="badge" id="checkout-environment">LIVE LOCAL REQUEST</span>
 </div>
 <div class="price-line">
 <span>Subtotal</span>
@@ -210,7 +210,7 @@
 </article>
 </div>
 </section>
-    <footer>Checkout Release Recovery · Built with GitLab Duo · Local simulation and published agent evidence are labeled separately.</footer>
+    <footer id="footer-scope">Checkout Release Recovery · Built with GitLab Duo · Local simulation and published agent evidence are labeled separately.</footer>
   </main>
 </div>
 </body>

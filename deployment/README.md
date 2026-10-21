@@ -1,8 +1,12 @@
 # Cloud Shell deployment runbook
 
-No live cloud deployment has been performed. The local production image and
-Docker validation have been exercised; cloud commands are prepared and unit
-tested with stubs, not live Google Cloud execution.
+The initial Cloud Run deployment is live at
+https://checkout-release-recovery-16890129443.us-central1.run.app .
+Public checkout contracts and disabled mutation endpoints were independently
+verified on October 21, 2026 (evidence/cloud-public-verification.json).
+The candidate routing/rollback script is still tested with stubs; a live cloud
+rollback has not been demonstrated. The bootstrap below is for a new service
+and refuses to overwrite the existing deployment.
 
 ## 1. Read-only readiness check
 

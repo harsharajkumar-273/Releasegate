@@ -47,6 +47,8 @@ class Handler(BaseHTTPRequestHandler):
             self.reply({'error': 'Service storage unavailable'}, 503)
 
     def get(self):
+        if self.path == '/api/deployment':
+            return self.reply(self.server.deployment)
         if self.path == '/api/verification-jobs':
             return self.reply(self.server.verification.snapshot())
         if self.path == '/api/evidence':
@@ -149,6 +151,10 @@ class Handler(BaseHTTPRequestHandler):
 class Server(ThreadingHTTPServer):
     daemon_threads = True
     def __init__(self, address, controller, demo_enabled=False, evidence=None):
+        on_cloud = os.getenv('RECOVERY_MODE') == 'production' and bool(os.getenv('K_SERVICE'))
+        self.deployment = {'platform': 'cloud_run' if on_cloud else 'local',
+                           'revision': os.getenv('K_REVISION') if on_cloud else None,
+                           'demo_enabled': demo_enabled}
         self.verification = VerificationJob()
         self.evidence = evidence or Evidence()
         self.controller = controller

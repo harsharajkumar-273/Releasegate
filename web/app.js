@@ -62,6 +62,7 @@ async function refresh() {
   $('incidents').innerHTML = state.incidents.slice().reverse().map(incident => `<div class="event"><span class="kind">#${incident.id}</span><div>${escapeHtml(incident.status)}<br><a class="evidence-link" href="/api/incidents/${incident.id}" download="incident-${incident.id}.json">Download incident evidence ↓</a><div class="hint">Local fixture · ${escapeHtml(incident.candidate)}</div></div></div>`).join('') || '<p>No local incidents captured.</p>';
   $('events').innerHTML = state.events.slice().reverse().map(event => `<div class="event"><span class="kind ${escapeHtml(event.kind)}">${escapeHtml(event.kind)}</span><div>${escapeHtml(event.message)}<div class="hint">${escapeHtml(new Date(event.at).toLocaleTimeString())}</div></div></div>`).join('') || '<p>No local events yet.</p>';
   await Promise.all([checkout(), refreshEvidence()]);
+  await refreshDeployment();
   updateControls();
 }
 document.querySelectorAll('[data-scenario]').forEach(button => {
@@ -85,8 +86,6 @@ for (const decision of ['approved','rejected']) {
 }
 $('checkout').addEventListener('click', () => checkout().catch(showError));
 $('refresh').addEventListener('click', () => refresh().catch(showError));
-refresh().catch(showError);
-
 async function pollVerification() {
   try {
     const job=await api('/api/verification-jobs');
@@ -94,7 +93,7 @@ async function pollVerification() {
     verificationFailed=job.status==='failed';
     $('verification-status').classList.toggle('running',verificationRunning);
     $('verification-status').classList.toggle('failed',verificationFailed);
-    $('verification-status').textContent=verificationRunning ? 'Running real GitLab source fetch and independent Docker validation…' : (job.message || 'No verification job running.');
+    $('verification-status').textContent=!releaseToken ? 'Read-only demo. Verification and review run in the trusted local environment.' : verificationRunning ? 'Running real GitLab source fetch and independent Docker validation…' : (job.message || 'No verification job running.');
     if (!verificationRunning) {
       clearInterval(verificationPoll); verificationPoll=null;
       if (job.status==='passed') await refreshEvidence();
@@ -110,9 +109,9 @@ $('reverify').addEventListener('click',async()=>{
     if (verificationRunning && !verificationPoll) verificationPoll=setInterval(pollVerification,2000);
   } catch(error) {verificationRunning=false;updateControls();showError(error);}
 });
-pollVerification().then(()=>{
+refresh().then(pollVerification).then(()=>{
   if (verificationRunning && !verificationPoll) verificationPoll=setInterval(pollVerification,2000);
-});
+}).catch(showError);
 
 // Keep navigation aligned with the section in view, including direct links.
 const sectionLinks = Array.from(document.querySelectorAll('nav a'));
@@ -131,3 +130,18 @@ const sectionObserver=new IntersectionObserver(entries=>{
   if (visible.length) selectSection(visible[0].target.id);
 },{rootMargin:'-10% 0px -55% 0px',threshold:0});
 document.querySelectorAll('main section[id]').forEach(section=>sectionObserver.observe(section));
+
+async function refreshDeployment() {
+  const deployment=await api('/api/deployment');
+  const cloud=deployment.platform==='cloud_run';
+  $('environment-badge').textContent=cloud ? 'CLOUD RUN · READ-ONLY VIEW' : 'LOCAL CONTROL ROOM';
+  $('cloud-status').textContent=cloud ? 'On Cloud Run' : 'Local preview';
+  $('cloud-status').classList.toggle('muted',!cloud);
+  $('cloud-hint').textContent=cloud ? (deployment.revision || 'Cloud Run runtime') : 'This instance runs locally';
+  $('checkout-environment').textContent=cloud ? 'LIVE CLOUD REQUEST' : 'LIVE LOCAL REQUEST';
+  if (!deployment.demo_enabled) {
+    $('verification-status').textContent='Read-only demo. Verification and review run in the trusted local environment.';
+    $('review-state').textContent='Review controls are disabled on this public view. The owner reviews evidence in the trusted environment.';
+  }
+  if (cloud) $('footer-scope').textContent='Checkout Release Recovery · Running on Google Cloud Run · Published Duo repair evidence is a dated snapshot. Local simulation controls are disabled.';
+}
