@@ -24,7 +24,9 @@ Repository branch: https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026
 Repair MR: https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/merge_requests/1
 Passing repair pipeline: https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/pipelines/2945208887
 Video: TODO — actual public YouTube video under 3 minutes.
-Cloud deployment: TODO — claim bonus only after a publicly accessible tested deployment exists.
+Cloud deployment: https://checkout-release-recovery-16890129443.us-central1.run.app
+Public HTTP verification passed on October 21, 2026: all three checkout contracts,
+dashboard/assets/evidence served, release/review/verification mutations refused.
 
 ## Honest limits
 The local simulation does not itself invoke Duo, deploy, or route cloud traffic.
@@ -35,6 +37,6 @@ Human review does not automatically merge or promote. No carbon-reduction claim.
 ## Finish before submission
 - Record and review the actual demo video.
 - Verify latest source link, public visibility, MIT detection and pipeline history.
-- Complete cloud deployment evidence if claiming it.
+- Recheck the public Cloud Run URL before submission; retain the deployment source and verification report.
 - Confirm the final saved AI Catalog flow version matches the repo definition.
 - Freeze the submitted revision and preserve evidence; keep continued work separate.

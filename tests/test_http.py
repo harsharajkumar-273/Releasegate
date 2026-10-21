@@ -106,3 +106,15 @@ class HTTPTests(unittest.TestCase):
             status,payload=self.request('POST','/api/verification-jobs',{})
             self.assertEqual(status,202)
             start.assert_called_once_with()
+
+    def test_deployment_endpoint_reports_local_context(self):
+        status,data=self.request('GET','/api/deployment')
+        self.assertEqual(status,200)
+        self.assertEqual(data['platform'],'local')
+        self.assertTrue(data['demo_enabled'])
+
+    def test_cloud_runtime_context_uses_platform_environment(self):
+        with patch.dict('os.environ',{'RECOVERY_MODE':'production','K_SERVICE':'checkout-release-recovery','K_REVISION':'revision-tested'}):
+            server=create_server(('127.0.0.1',0))
+        self.addCleanup(server.server_close)
+        self.assertEqual(server.deployment,{'platform':'cloud_run','revision':'revision-tested','demo_enabled':False})
