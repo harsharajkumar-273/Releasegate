@@ -42,8 +42,15 @@ def run(root, code, timeout=20, backend='local'):
         else:
             command = [sys.executable, '-I', '-B', '-c', prefix + code, str(root)]
         import os
+        execution_env = {'PATH': os.environ.get('PATH','/usr/bin:/bin')}
+        if backend == 'docker':
+            # These settings connect the trusted Docker CLI to a CI daemon.
+            # They are not container environment variables or candidate mounts.
+            for key in ('DOCKER_HOST', 'DOCKER_TLS_VERIFY', 'DOCKER_CERT_PATH'):
+                if key in os.environ:
+                    execution_env[key] = os.environ[key]
         result = subprocess.run(command, cwd=root, capture_output=True, text=True,
-                                timeout=timeout, env={'PATH': os.environ.get('PATH','/usr/bin:/bin')})
+                                timeout=timeout, env=execution_env)
         return {'exit_code': result.returncode, 'stdout': result.stdout[-12000:], 'stderr': result.stderr[-12000:]}
     except OSError as exc:
         return {'exit_code': 125, 'stdout': '', 'stderr': f'Execution unavailable: {type(exc).__name__}'}

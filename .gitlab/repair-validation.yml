@@ -1,11 +1,35 @@
-# Configure in a separate protected validation project, never a repair MR.
-# Its checkout must contain the trusted validator and fetched full baseline/head SHAs.
+# Owner-controlled source on protected main. Candidate code only runs in
+# read-only, networkless containers inside the ephemeral job's Docker daemon.
+workflow:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true" && ($CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "api")'
+    - when: never
 stages: [verify]
-validate_repair:
+validate_published_repair:
   stage: verify
-  tags: [isolated-repair-validator]
+  image: docker:27.5.1-cli
+  services:
+    - name: docker:27.5.1-dind
+      alias: docker
+  tags: [saas-linux-small-amd64]
+  variables:
+    DOCKER_TLS_CERTDIR: /certs
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_VERIFY: "1"
+    DOCKER_CERT_PATH: /certs/client
+  timeout: 10m
+  before_script:
+    - apk add --no-cache python3 git
+    - docker info
+    - mkdir -p "$CI_PROJECT_DIR/artifacts/tmp"
+    - export TMPDIR="$CI_PROJECT_DIR/artifacts/tmp"
   script:
-    - sh scripts/ci_validate_repair.sh
+    - python3 scripts/verify_published_repair.py
+  after_script:
+    - rm -rf artifacts/tmp
   artifacts:
     when: always
-    paths: [artifacts/repair-validation.json]
+    paths:
+      - artifacts/isolated-duo-repair.json
+      - artifacts/evidence.json
+    expire_in: 30 days

@@ -14,6 +14,23 @@ class DiscountTaxRegression(unittest.TestCase):
 
 
 class RepairGateTests(unittest.TestCase):
+    def test_docker_transport_is_not_a_candidate_secret_mount(self):
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        from scripts.validate_repair import run
+        settings = {'DOCKER_HOST':'tcp://docker:2376', 'DOCKER_TLS_VERIFY':'1',
+                    'DOCKER_CERT_PATH':'/certs/client', 'PRIVATE_TEST_SECRET':'never-forward'}
+        with patch.dict('os.environ', settings), patch('scripts.validate_repair.subprocess.run',
+                return_value=SimpleNamespace(returncode=0,stdout='',stderr='')) as execute:
+            run(self.baseline, 'pass', backend='docker')
+        invocation = execute.call_args_list[0]
+        self.assertEqual(invocation.kwargs['env']['DOCKER_HOST'],settings['DOCKER_HOST'])
+        self.assertEqual(invocation.kwargs['env']['DOCKER_CERT_PATH'],settings['DOCKER_CERT_PATH'])
+        self.assertNotIn('PRIVATE_TEST_SECRET',invocation.kwargs['env'])
+        command = invocation.args[0]
+        self.assertNotIn('--env',command)
+        self.assertFalse(any('/certs/client' in part for part in command))
+
     def test_dynamic_baseline_contracts_are_not_executed(self):
         sentinel = Path(self.temp.name) / 'executed-on-host'
         source = f"from pathlib import Path\nCASES = Path({str(sentinel)!r}).write_text('executed')\n"
