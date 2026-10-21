@@ -114,7 +114,9 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(data, dict):
                 raise ValueError('Expected object')
             if self.path == '/api/verification-jobs':
-                return self.reply(self.server.verification.start(), 202)
+                snapshot=self.server.evidence.snapshot()
+                iid=(snapshot.get('repair') or {}).get('iid',1)
+                return self.reply(self.server.verification.start(iid), 202)
             controller = self.server.controller
             if self.path == '/api/reviews':
                 try:

@@ -126,3 +126,8 @@ Cloud Shell readiness can be checked without deployment using
 Private Cloud Run HTTP verification supports `--authenticated`, keeps identity
 tokens in memory, and refuses credential-bearing redirects. See the deployment
 runbook before explicitly applying any resource changes.
+
+The new operator-run incident bridge is documented in docs/connected-recovery.md.
+It is locally tested; a fresh connected live run is pending. It stops at human
+review and never merges or deploys a repair. Before submission, also complete
+the default-branch and MIT-detection steps in docs/submission-readiness.md.

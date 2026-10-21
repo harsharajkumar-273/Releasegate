@@ -38,7 +38,12 @@ Human review does not automatically merge or promote. No carbon-reduction claim.
 
 ## Finish before submission
 - Record and review the actual demo video.
-- Verify latest source link, public visibility, MIT detection and pipeline history.
+- Publish the full app branch to the project default branch; main currently contains only onboarding and GitLab detects no license. Confirm MIT detection and CI history afterward.
 - Recheck the public Cloud Run URL before submission; retain the deployment source and verification report.
 - Confirm the final saved AI Catalog flow version matches the repo definition.
 - Freeze the submitted revision and preserve evidence; keep continued work separate.
+
+A new operator bridge connects a captured cloud incident to a fresh Duo MR and
+independent CI. It is implemented and locally tested, but must not be described
+as a demonstrated connected workflow until an actual run produces evidence.
+See docs/connected-recovery.md for the owner-run steps.

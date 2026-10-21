@@ -39,8 +39,8 @@ async function refreshEvidence() {
   $('evidence-content').hidden = !evidence.available;
   if (!evidence.available) { updateControls(); return; }
   const {repair,validation,pipeline} = evidence;
-  $('repair-status').textContent = `MR !1 · ${repair.state}`;
-  $('gate-status').textContent = validation.passed && validation.bound_to_source ? 'Verified locally' : 'Not verified';
+  $('repair-status').textContent = `MR !${repair.iid ?? 1} · ${repair.state}`;
+  $('gate-status').textContent = validation.passed && validation.bound_to_source ? (evidence.independent_ci ? 'Verified in GitLab CI' : 'Verified locally') : 'Not verified';
   $('mr-title').textContent = repair.title;
   $('mr-state').textContent = repair.draft ? 'DRAFT MR' : repair.state.toUpperCase();
   $('commit').textContent = repair.sha;

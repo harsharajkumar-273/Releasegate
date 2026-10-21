@@ -105,7 +105,7 @@ class HTTPTests(unittest.TestCase):
         with patch.object(self.server.verification,'start',return_value={'status':'running','id':'test'}) as start:
             status,payload=self.request('POST','/api/verification-jobs',{})
             self.assertEqual(status,202)
-            start.assert_called_once_with()
+            start.assert_called_once_with(1)
 
     def test_deployment_endpoint_reports_local_context(self):
         status,data=self.request('GET','/api/deployment')

@@ -30,15 +30,29 @@ def git_sha(path):
     return subprocess.check_output(['git', '-C', str(path), 'rev-parse', 'HEAD'], text=True).strip()
 
 
+def allowed_diff(row):
+    path = row.get('new_path', '')
+    if row.get('deleted_file') or row.get('renamed_file'):
+        return False
+    if path == 'app/checkout.py':
+        return True
+    # The independent inventory gate separately ensures regression files are new.
+    import re
+    return bool(re.fullmatch(r'tests/regressions/(?:__init__|test_[A-Za-z0-9_]+)\.py', path))
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--baseline', required=True)
     parser.add_argument('--candidate', required=True)
     parser.add_argument('--validation', default='artifacts/isolated-duo-repair.json')
     parser.add_argument('--output', default='artifacts/evidence.json')
+    parser.add_argument('--mr',type=int,default=1)
     args = parser.parse_args()
-    mr = get('/merge_requests/1')
-    diffs = get('/merge_requests/1/diffs')
+    if not 1 <= args.mr <= 1000000:
+        parser.error('Invalid merge request number')
+    mr = get(f'/merge_requests/{args.mr}')
+    diffs = get(f'/merge_requests/{args.mr}/diffs?per_page=100')
     baseline, candidate = Path(args.baseline), Path(args.candidate)
     validation = json.loads(Path(args.validation).read_text())
     def clean_checkout(path):
@@ -50,13 +64,12 @@ if __name__ == '__main__':
              and validation.get('candidate_fingerprint') == fingerprint(inventory(candidate))
              and git_sha(candidate) == mr['sha']
              and git_sha(baseline) == mr['diff_refs']['base_sha'])
-    allowed = {'app/checkout.py', 'tests/regressions/__init__.py', 'tests/regressions/test_discount_tax.py'}
     files = [row['new_path'] for row in diffs]
     pipeline = mr.get('head_pipeline') or {}
-    ready = bound and validation.get('passed') is True and validation.get('backend') == 'docker' and pipeline.get('status') == 'success' and set(files) <= allowed and mr['target_branch'] == 'incident/discount-tax'
+    ready = bound and validation.get('passed') is True and validation.get('backend') == 'docker' and pipeline.get('status') == 'success' and bool(diffs) and len(diffs)<100 and all(allowed_diff(row) for row in diffs) and mr['target_branch'] == 'incident/discount-tax' and mr['state'] == 'opened'
     stages = {key: {'exit_code': validation.get(key, {}).get('exit_code'), 'source_unchanged': validation.get(key, {}).get('source_unchanged')} for key in ('before','after','existing_tests','contracts')}
     data = {'schema_version': 1, 'collected_at': datetime.now(timezone.utc).isoformat(),
-            'ready_for_review': bool(ready), 'repair': {'sha': mr['sha'], 'base_sha': mr['diff_refs']['base_sha'], 'url': mr['web_url'], 'title': mr['title'], 'source_branch': mr['source_branch'], 'target_branch': mr['target_branch'], 'state': mr['state'], 'draft': mr['draft'], 'files': files},
+            'ready_for_review': bool(ready), 'repair': {'iid':args.mr,'sha': mr['sha'], 'base_sha': mr['diff_refs']['base_sha'], 'url': mr['web_url'], 'title': mr['title'], 'source_branch': mr['source_branch'], 'target_branch': mr['target_branch'], 'state': mr['state'], 'draft': mr['draft'], 'files': files},
             'pipeline': {'status': pipeline.get('status'), 'url': pipeline.get('web_url')},
             'validation': {'passed': validation.get('passed'), 'backend': validation.get('backend'), 'bound_to_source': bound, 'stages': stages, 'property_cases': validation.get('property_cases')},
             'scope': 'One published Duo repair. Local Docker validation; protected remote gate and cloud deployment remain separate.',
