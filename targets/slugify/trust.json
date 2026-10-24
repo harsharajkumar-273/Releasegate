@@ -1,0 +1,22 @@
+{
+  "id": "slugify",
+  "title": "URL slug generator",
+  "file": "examples/slugify.py",
+  "function": "slugify",
+  "params": [
+    {"name": "title", "type": "str", "alphabet": "HeloWrdTim -_.éß01a", "max_len": 24},
+    {"name": "max_len", "type": "int", "min": 1, "max": 30}
+  ],
+  "allowed_imports": ["re"],
+  "reference": {"file": "reference.py"},
+  "incident": {"inputs": ["Hello World", 6], "expected": "hello"},
+  "contracts": [
+    {"inputs": ["Hello World", 20], "expected": "hello-world"},
+    {"inputs": ["  Trim me  ", 20], "expected": "trim-me"},
+    {"inputs": ["Hello World", 6], "expected": "hello"}
+  ],
+  "idempotent_param": "title",
+  "length_at_most_param": "max_len",
+  "baseline": {"defective": "baseline_defect.py", "plausible_wrong": "plausible_wrong.py"},
+  "endpoint": {"path": "/api/slug", "result_key": "slug"}
+}

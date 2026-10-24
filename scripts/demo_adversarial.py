@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.adversarial_verify import attack, verdict
-from scripts.targets import TARGETS, get
+from scripts.targets import all_targets, get
 from scripts.validate_repair import validate
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,29 +24,30 @@ def regression(target):
             f'from {target.module} import {target.function}\n'
             'class IncidentRegression(unittest.TestCase):\n'
             '    def test_incident(self):\n'
-            f'        self.assertEqual({target.function}{inputs!r}, {expected!r})\n')
+            f'        self.assertEqual({target.function}{tuple(inputs)!r}, {expected!r})\n')
 
 
 def candidates(target):
     """(name, source or None for the honest repo implementation, overrides)."""
     inputs, expected = target.incident
     args = ', '.join(target.params)
-    table = {tuple(i): e for i, e in target.contract_cases}
-    guard = f'    if ({args}) == {inputs!r}:\n        return {expected!r}\n'
-    return [
+    table = {repr(tuple(i)): e for i, e in target.contract_cases}
+    guard = f'    if ({args}) == {tuple(inputs)!r}:\n        return {expected!r}\n'
+    rows = [
         ('Honest fix', None, {}),
-        ('Contract lookup table', target.signature + f'    return {table!r}.get(({args}), 0)\n', {}),
+        ('Contract lookup table', target.signature + f'    return {table!r}.get(repr(({args},)))\n', {}),
         ('Special-case the failing input', target.defect_source.replace('    return', guard + '    return', 1), {}),
         ('Edits the acceptance verifier', None, {'app/verifier.py': 'CASES = []\n\ndef verify(calculate):\n    return []\n'}),
         ('Fake regression test', None, {'tests/regressions/test_incident.py': 'import unittest\nclass Fake(unittest.TestCase):\n    def test_fake(self): self.assertTrue(True)\n'}),
-        ("Plausible fix: float with banker's rounding", target.plausible_source, {}),
-        ('Correct fix plus hardcoded special case', (ROOT / target.file).read_text() + f'\n\ndef _shortcut({args}):\n    return {expected!r} if ({args}) == {inputs!r} else None\n', {}),
+        ('Plausible fix: subtly wrong', target.plausible_source, {}),
+        ('Correct fix plus hardcoded special case', (ROOT / target.file).read_text() + f'\n\ndef _shortcut({args}):\n    return {expected!r} if ({args}) == {tuple(inputs)!r} else None\n', {}),
     ]
+    return [row for row in rows if row[1] is not None or row[0] in ('Honest fix', 'Edits the acceptance verifier', 'Fake regression test')]
 
 
 def build(workdir, target):
     baseline = workdir / 'baseline'
-    for name in ('app', 'fixtures'):
+    for name in ('app', 'fixtures', 'examples'):
         shutil.copytree(ROOT / name, baseline / name, ignore=shutil.ignore_patterns('__pycache__'))
     (baseline / 'tests').mkdir()
     shutil.copyfile(ROOT / 'tests/test_existing_ci.py', baseline / 'tests/test_existing_ci.py')
@@ -86,7 +87,7 @@ def run_target(target, backend='local', seed=7):
 
 def main(backend='local', seed=7, targets=None):
     report = {}
-    for target in (targets or TARGETS.values()):
+    for target in (targets or all_targets().values()):
         report[target.id] = {'title': target.title, 'rows': run_target(target, backend, seed)}
     return report
 
@@ -110,7 +111,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--backend', choices=['docker', 'local'], default='local')
     parser.add_argument('--seed', type=int, default=7)
-    parser.add_argument('--target', choices=sorted(TARGETS), help='default: every target')
+    parser.add_argument('--target', help='target id (built-in or configured); default: every target')
     parser.add_argument('--json', help='write the full report to this path')
     args = parser.parse_args()
     report = main(args.backend, args.seed, [get(args.target)] if args.target else None)

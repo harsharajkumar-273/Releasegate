@@ -1,0 +1,20 @@
+{
+  "id": "topk",
+  "title": "Top-k most frequent words",
+  "file": "examples/topk.py",
+  "function": "top_k_frequent",
+  "params": [
+    {"name": "words", "type": "list", "max_len": 12, "element": {"type": "str", "alphabet": "abcxyABC", "max_len": 2}},
+    {"name": "k", "type": "int", "min": 1, "max": 6}
+  ],
+  "allowed_imports": ["collections"],
+  "reference": {"file": "reference.py"},
+  "incident": {"inputs": [["b", "a", "b", "a", "c"], 2], "expected": ["a", "b"]},
+  "contracts": [
+    {"inputs": [["x", "y", "x"], 1], "expected": ["x"]},
+    {"inputs": [["a", "b", "c"], 3], "expected": ["a", "b", "c"]},
+    {"inputs": [["b", "a", "b", "a", "c"], 2], "expected": ["a", "b"]}
+  ],
+  "length_at_most_param": "k",
+  "baseline": {"defective": "baseline_defect.py", "plausible_wrong": "plausible_wrong.py"}
+}

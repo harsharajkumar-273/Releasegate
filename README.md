@@ -30,10 +30,19 @@ python3 -m scripts.demo_adversarial
 python3 -m scripts.build_trust_report   # refresh evidence/trust-report.json
 ```
 
-The engine is driven by target specs (`scripts/targets.py`), not hardcoded to one
-function: two ship (checkout and a prorated refund). The control room's Trust layer
-section shows the latest snapshot. These are deterministic checks of known cheat
-shapes, not an agent benchmark.
+The engine is not tied to one function. A target is a JSON config plus a trusted reference
+implementation, so the same gate, adversarial verifier and canary protect any pure function:
+
+```sh
+python3 -m scripts.trust list
+python3 -m scripts.trust init --module lib/dates.py --function days_in_month --out policy/trust.json
+python3 -m scripts.trust check --config policy/trust.json --baseline BASE --candidate FIX
+```
+
+Four targets ship (money math, strings, lists); the control room's Trust layer section shows
+the latest snapshot. It needs an independent oracle per function and cannot see bugs in
+regions its attacks never reach. These are deterministic checks of known cheat shapes, not
+an agent benchmark. Details and limits: [docs/trust-layer.md](docs/trust-layer.md).
 
 ## Run the product
 

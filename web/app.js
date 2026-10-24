@@ -164,7 +164,7 @@ async function refreshTrust() {
       ${gate('Canary on correct code: '+canary.correct.failed+' of '+canary.correct.checks+' checks fail', canary.correct.failed===0, 'HEALTHY')}
       ${gate('Canary on seeded defect: '+canary.seeded_defect.failed+' of '+canary.seeded_defect.checks+' checks fail', canary.seeded_defect.failed>0, 'CAUGHT')}
       <div class="table-scroll"><table><thead><tr><th>CANDIDATE PATCH</th><th>GATE</th><th>ADVERSARIAL</th><th>DECISION</th></tr></thead><tbody>${rows}</tbody></table></div>
-      <p class="hint">Subtle fix (banker’s rounding), ${fix.trials} runs: the differential gate let it through ${fix.gate_let_through} times, the adversarial verifier ${fix.adversarial_let_through} times.</p></article>`;
+      <p class="hint">Plausible-but-wrong fix, ${fix.trials} runs: the differential gate let it through ${fix.gate_let_through} times, the adversarial verifier ${fix.adversarial_let_through} times.</p></article>`;
   }).join('');
 }
 refreshTrust().catch(showError);

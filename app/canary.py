@@ -41,7 +41,7 @@ def run_canary(probe, samples=24, rng=None, spec=CHECKOUT):
         try:
             actual = probe(**values)
             row['actual_cents'] = actual
-            row['passed'] = type(actual) is int and actual == expected
+            row['passed'] = spec.match(actual, expected)
         except Exception as exc:  # A crashing endpoint is also a silent customer-facing failure.
             row.update(actual_cents=None, passed=False, error=type(exc).__name__)
         checks.append(row)

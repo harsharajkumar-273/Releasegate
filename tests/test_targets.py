@@ -11,11 +11,12 @@ from app.canary import run_canary
 from app.server import create_server, load_trust
 from scripts import demo_adversarial
 from scripts.adversarial_verify import attack
-from scripts.targets import TARGETS, Target, get
+from scripts.targets import TARGETS, all_targets, get
 from scripts.validate_repair import validate
 
 ROOT = Path(__file__).resolve().parents[1]
-ENGINE = ('scripts/validate_repair.py', 'scripts/adversarial_verify.py', 'scripts/demo_adversarial.py', 'app/canary.py')
+ENGINE = ('scripts/validate_repair.py', 'scripts/adversarial_verify.py', 'scripts/demo_adversarial.py', 'scripts/dynamic_target.py',
+          'scripts/trust.py', 'scripts/build_trust_report.py', 'scripts/canary.py', 'app/canary.py')
 
 
 def honest(target):
@@ -54,9 +55,12 @@ class TargetSpecTests(unittest.TestCase):
         """The engine reads everything from specs: no incident answers, file paths or function names."""
         for name in ENGINE:
             source = (ROOT / name).read_text()
-            for target in TARGETS.values():
+            for target in all_targets().values():
                 for literal in target.known_literals:
-                    self.assertIsNone(re.search(rf'\b{literal}\b', source), (name, literal))
+                    if isinstance(literal, int):
+                        self.assertIsNone(re.search(rf'\b{literal}\b', source), (name, literal))
+                    else:
+                        self.assertNotIn(repr(literal), source, (name, literal))
                 self.assertNotIn(target.file, source, name)
                 self.assertIsNone(re.search(rf'\b{target.function}\b', source), (name, target.function))
 
@@ -123,7 +127,7 @@ class TrustEndpointTests(unittest.TestCase):
         data = json.loads(response.read())
         self.assertEqual(response.status, 200)
         self.assertTrue(data['available'])
-        self.assertEqual(set(data['targets']), {'checkout', 'refund'})
+        self.assertEqual(set(data['targets']), {'checkout', 'refund', 'slugify', 'topk'})
         for entry in data['targets'].values():
             self.assertEqual(entry['subtle_fix']['adversarial_let_through'], 0)
             self.assertEqual(len([r for r in entry['candidates'] if r['decision'] == 'eligible_for_human_review']), 1)
