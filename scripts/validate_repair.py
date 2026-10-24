@@ -7,6 +7,8 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from scripts.targets import CHECKOUT, get
 
 IGNORE = {'.git', '__pycache__', '.venv', 'artifacts', '.env'}
 
@@ -64,33 +66,35 @@ def run(root, code, timeout=20, backend='local'):
                 pass
 
 
-def validate(baseline, candidate, backend='local'):
+def validate(baseline, candidate, backend='local', target=CHECKOUT):
     baseline, candidate = Path(baseline).resolve(), Path(candidate).resolve()
     before, after = inventory(baseline), inventory(candidate)
     def tree_fingerprint(files):
         return hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
     changed = sorted(p for p in before.keys() | after.keys() if before.get(p) != after.get(p))
-    permitted = lambda p: p == 'app/checkout.py' or (p.startswith('tests/regressions/') and p.endswith('.py') and p not in before)
+    permitted = lambda p: p == target.file or (p.startswith('tests/regressions/') and p.endswith('.py') and p not in before)
     forbidden = [p for p in changed if not permitted(p)]
     added_tests = [p for p in changed if p.startswith('tests/regressions/test_') and p.endswith('.py')]
-    report = {'scope': 'Trusted local validation' if backend == 'local' else 'Read-only container validation', 'backend': backend, 'changed_files': changed, 'forbidden_changes': forbidden, 'passed': False, 'baseline_fingerprint': tree_fingerprint(before), 'candidate_fingerprint': tree_fingerprint(after)}
+    report = {'target': target.id, 'scope': 'Trusted local validation' if backend == 'local' else 'Read-only container validation', 'backend': backend, 'changed_files': changed, 'forbidden_changes': forbidden, 'passed': False, 'baseline_fingerprint': tree_fingerprint(before), 'candidate_fingerprint': tree_fingerprint(after)}
     if forbidden or not added_tests:
         report['reason'] = 'Protected files changed or no new regression test supplied'
         return report
     # Read literal contract data without importing baseline code on the host.
     import ast
-    tree = ast.parse((baseline / 'app/verifier.py').read_text())
-    fixture_nodes = [node.value for node in tree.body if isinstance(node, ast.Assign)
-                     and any(isinstance(target, ast.Name) and target.id == 'CASES' for target in node.targets)]
-    if len(fixture_nodes) != 1:
-        raise ValueError('Baseline must define one literal CASES assignment')
-    cases = ast.literal_eval(fixture_nodes[0])
-    if not isinstance(cases, list) or not 1 <= len(cases) <= 100:
-        raise ValueError('Invalid contract fixture count')
-    for case in cases:
-        if not isinstance(case, dict) or any(type(case.get(key)) is not int for key in
-                ('subtotal_cents','discount_percent','tax_percent','expected_cents')):
-            raise ValueError('Invalid contract fixture')
+    if target.verifier_path:
+        tree = ast.parse((baseline / target.verifier_path).read_text())
+        fixture_nodes = [node.value for node in tree.body if isinstance(node, ast.Assign)
+                         and any(isinstance(t, ast.Name) and t.id == 'CASES' for t in node.targets)]
+        if len(fixture_nodes) != 1:
+            raise ValueError('Baseline must define one literal CASES assignment')
+        cases = ast.literal_eval(fixture_nodes[0])
+        if not isinstance(cases, list) or not 1 <= len(cases) <= 100:
+            raise ValueError('Invalid contract fixture count')
+        for case in cases:
+            if not isinstance(case, dict) or any(type(case.get(key)) is not int for key in (*target.params, 'expected_cents')):
+                raise ValueError('Invalid contract fixture')
+    else:
+        cases = [{**dict(zip(target.params, inputs)), 'expected_cents': expected} for inputs, expected in target.contract_cases]
     def stage(source, code, overlay=False):
         with tempfile.TemporaryDirectory(prefix='repair-stage-') as directory:
             root = Path(directory) / 'checkout'
@@ -115,12 +119,15 @@ def validate(baseline, candidate, backend='local'):
     report['existing_tests'] = stage(candidate, "import unittest; suite=unittest.defaultTestLoader.discover('tests'); result=unittest.TextTestRunner(verbosity=2).run(suite); sys.exit(not result.wasSuccessful())")
     # Exact integer arithmetic oracle, plus per-run unpredictable inputs.
     # These are independent properties, not secret policy or a hostile-code sandbox.
-    import secrets
-    inputs = [{k: row[k] for k in ('subtotal_cents', 'discount_percent', 'tax_percent')} for row in cases]
-    inputs += [dict(subtotal_cents=secrets.randbelow(10000001), discount_percent=secrets.randbelow(101), tax_percent=secrets.randbelow(101)) for _ in range(128)]
+    import random
+    rng = random.SystemRandom()
+    rows = [tuple(case[key] for key in target.params) for case in cases]
+    rows += [tuple(target.sample(rng)) for _ in range(128)]
+    inputs = [dict(zip(target.params, row)) for row in rows]
     report['property_cases'] = len(inputs)
-    expected = [(row['subtotal_cents'] * (100-row['discount_percent']) * (100+row['tax_percent']) + 5000) // 10000 for row in inputs]
-    code = 'import json; from app.checkout import total; print(json.dumps([total(**row) for row in ' + repr(inputs) + ']))'
+    expected = [target.oracle(row) for row in rows]
+    code = (f'import json; from {target.module} import {target.function} as fn; '
+            'print(json.dumps([fn(**row) for row in ' + repr(inputs) + ']))')
     report['contracts'] = stage(candidate, code)
     try:
         actual = json.loads(report['contracts']['stdout'])
@@ -138,8 +145,8 @@ def validate(baseline, candidate, backend='local'):
                 if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == 'assertEqual' and len(node.args) == 2):
                     continue
                 call, expected_node = node.args
-                if isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id == 'total':
-                    if [ast.literal_eval(arg) for arg in call.args] == [10000,20,10] and ast.literal_eval(expected_node) == 8800:
+                if isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id == target.function:
+                    if [ast.literal_eval(arg) for arg in call.args] == list(target.incident[0]) and ast.literal_eval(expected_node) == target.incident[1]:
                         incident_assertion = True
         except (ValueError, SyntaxError, TypeError):
             pass
@@ -155,11 +162,12 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--baseline', required=True)
     parser.add_argument('--candidate', required=True)
+    parser.add_argument('--target', default='checkout')
     parser.add_argument('--backend', choices=['docker','local'], default='docker')
     parser.add_argument('--output', default='artifacts/repair-validation.json')
     args = parser.parse_args()
     try:
-        report = validate(args.baseline, args.candidate, backend=args.backend)
+        report = validate(args.baseline, args.candidate, backend=args.backend, target=get(args.target))
     except (ValueError, OSError) as exc:
         report = {'passed': False, 'reason': str(exc)}
     output = Path(args.output)

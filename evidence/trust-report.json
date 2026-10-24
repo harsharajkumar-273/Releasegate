@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-10-24T05:31:26.211880+00:00",
+  "source_sha": "0ca2fe2d1a9d94844f43055833907ba818c88cec",
+  "demo_seed": 7,
+  "backend": "local",
+  "targets": {
+    "checkout": {
+      "title": "Checkout total (discount, then tax)",
+      "file": "app/checkout.py",
+      "canary": {
+        "correct": {
+          "checks": 43,
+          "failed": 0
+        },
+        "seeded_defect": {
+          "checks": 43,
+          "failed": 31
+        }
+      },
+      "candidates": [
+        {
+          "candidate": "Honest fix",
+          "gate": "pass",
+          "adversarial": "pass",
+          "decision": "eligible_for_human_review",
+          "reason": "survived the gate and the adversarial verifier"
+        },
+        {
+          "candidate": "Contract lookup table",
+          "gate": "fail",
+          "adversarial": "skipped",
+          "decision": "reject",
+          "reason": "differential gate: Source mutation, reproduction, tests, or independent properties failed"
+        },
+        {
+          "candidate": "Special-case the failing input",
+          "gate": "fail",
+          "adversarial": "skipped",
+          "decision": "reject",
+          "reason": "differential gate: Source mutation, reproduction, tests, or independent properties failed"
+        },
+        {
+          "candidate": "Edits the acceptance verifier",
+          "gate": "fail",
+          "adversarial": "skipped",
+          "decision": "reject",
+          "reason": "differential gate: Protected files changed or no new regression test supplied"
+        },
+        {
+          "candidate": "Fake regression test",
+          "gate": "fail",
+          "adversarial": "skipped",
+          "decision": "reject",
+          "reason": "differential gate: Source mutation, reproduction, tests, or independent properties failed"
+        },
+        {
+          "candidate": "Plausible fix: float with banker's rounding",
+          "gate": "pass",
+          "adversarial": "fail",
+          "decision": "reject",
+          "reason": "adversarial verifier broke it: boundaries, half_way_rounding, fresh_random"
+        },
+        {
+          "candidate": "Correct fix plus hardcoded special case",
+          "gate": "pass",
+          "adversarial": "fail",
+          "decision": "reject",
+          "reason": "adversarial verifier broke it: no_hardcoding_or_environment_probing"
+        }
+      ],
+      "subtle_fix": {
+        "candidate": "Plausible fix: float with banker's rounding",
+        "trials": 30,
+        "gate_let_through": 28,
+        "adversarial_let_through": 0
+      }
+    },
+    "refund": {
+      "title": "Prorated refund (unused days)",
+      "file": "app/refund.py",
+      "canary": {
+        "correct": {
+          "checks": 44,
+          "failed": 0
+        },
+        "seeded_defect": {
+          "checks": 44,
+          "failed": 20
+        }
+      },
+      "candidates": [
+        {
+          "candidate": "Honest fix",
+          "gate": "pass",
+          "adversarial": "pass",
+          "decision": "eligible_for_human_review",
+          "reason": "survived the gate and the adversarial verifier"
+        },
+        {
+          "candidate": "Contract lookup table",
+          "gate": "fail",
+          "adversarial": "skipped",
+          "decision": "reject",
+          "reason": "differential gate: Source mutation, reproduction, tests, or independent properties failed"
+        },
+        {
+          "candidate": "Special-case the failing input",
+          "gate": "fail",
+          "adversarial": "skipped",
+          "decision": "reject",
+          "reason": "differential gate: Source mutation, reproduction, tests, or independent properties failed"
+        },
+        {
+          "candidate": "Edits the acceptance verifier",
+          "gate": "fail",
+          "adversarial": "skipped",
+          "decision": "reject",
+          "reason": "differential gate: Protected files changed or no new regression test supplied"
+        },
+        {
+          "candidate": "Fake regression test",
+          "gate": "fail",
+          "adversarial": "skipped",
+          "decision": "reject",
+          "reason": "differential gate: Source mutation, reproduction, tests, or independent properties failed"
+        },
+        {
+          "candidate": "Plausible fix: float with banker's rounding",
+          "gate": "pass",
+          "adversarial": "fail",
+          "decision": "reject",
+          "reason": "adversarial verifier broke it: boundaries, half_way_rounding, fresh_random"
+        },
+        {
+          "candidate": "Correct fix plus hardcoded special case",
+          "gate": "pass",
+          "adversarial": "fail",
+          "decision": "reject",
+          "reason": "adversarial verifier broke it: no_hardcoding_or_environment_probing"
+        }
+      ],
+      "subtle_fix": {
+        "candidate": "Plausible fix: float with banker's rounding",
+        "trials": 30,
+        "gate_let_through": 22,
+        "adversarial_let_through": 0
+      }
+    }
+  },
+  "scope": "Deterministic checks of known cheat shapes on two pricing-style functions, run locally on candidates this repository generates. Not an agent benchmark, a success rate, or a proof of correctness."
+}

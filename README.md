@@ -27,9 +27,13 @@ tries to break it, and only evidence-backed patches reach a human. See
 ```sh
 python3 -m scripts.canary --selftest
 python3 -m scripts.demo_adversarial
+python3 -m scripts.build_trust_report   # refresh evidence/trust-report.json
 ```
 
-These are deterministic checks of known cheat shapes, not an agent benchmark.
+The engine is driven by target specs (`scripts/targets.py`), not hardcoded to one
+function: two ship (checkout and a prorated refund). The control room's Trust layer
+section shows the latest snapshot. These are deterministic checks of known cheat
+shapes, not an agent benchmark.
 
 ## Run the product
 

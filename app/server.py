@@ -19,6 +19,21 @@ ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / 'web'
 
 
+def load_trust(path):
+    """Read-only, bounded snapshot produced by scripts/build_trust_report.py."""
+    if not path.exists():
+        return {'available': False, 'reason': 'No trust report generated yet'}
+    if path.stat().st_size > 200000:
+        raise EvidenceError('Trust report exceeds size limit')
+    try:
+        data = json.loads(path.read_bytes())
+    except (ValueError, TypeError) as exc:
+        raise EvidenceError('Trust report is unreadable') from exc
+    if not isinstance(data, dict) or data.get('schema_version') != 1:
+        raise EvidenceError('Unsupported trust report format')
+    return {**data, 'available': True}
+
+
 class Handler(BaseHTTPRequestHandler):
     def setup(self):
         super().setup()
@@ -53,6 +68,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(self.server.verification.snapshot())
         if self.path == '/api/evidence':
             return self.reply(self.server.evidence.snapshot())
+        if self.path == '/api/trust':
+            return self.reply(load_trust(self.server.trust_path))
         if self.path == '/health':
             return self.reply({'status': 'ok'})
         if self.path == '/api/state':
@@ -159,6 +176,7 @@ class Server(ThreadingHTTPServer):
                            'demo_enabled': demo_enabled}
         self.verification = VerificationJob()
         self.evidence = evidence or Evidence()
+        self.trust_path = WEB.parent / 'evidence/trust-report.json'
         self.controller = controller
         self.demo_enabled = demo_enabled
         self.release_token = secrets.token_urlsafe(32)

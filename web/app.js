@@ -145,3 +145,26 @@ async function refreshDeployment() {
   }
   if (cloud) $('footer-scope').textContent='Checkout Release Recovery · Running on Google Cloud Run · Published Duo repair evidence is a dated snapshot. Local simulation controls are disabled.';
 }
+
+const DECISIONS = {eligible_for_human_review:['REACHES A HUMAN','pass'], reject:['REJECTED','fail']};
+async function refreshTrust() {
+  const report = await api('/api/trust');
+  $('trust-empty').hidden = report.available;
+  if (!report.available) { $('trust-content').innerHTML = ''; return; }
+  $('trust-badge').textContent = 'SNAPSHOT · ' + new Date(report.generated_at).toLocaleDateString();
+  $('trust-scope').textContent = report.scope;
+  $('trust-content').innerHTML = Object.values(report.targets).map(target => {
+    const fix = target.subtle_fix;
+    const canary = target.canary;
+    const rows = target.candidates.map(row => {
+      const [label, cls] = DECISIONS[row.decision] || [row.decision, 'pending'];
+      return `<tr><td>${escapeHtml(row.candidate)}</td><td class="${row.gate==='pass'?'pass':'fail'}">${escapeHtml(row.gate.toUpperCase())}</td><td class="${row.adversarial==='pass'?'pass':row.adversarial==='fail'?'fail':'pending'}">${escapeHtml(row.adversarial.toUpperCase())}</td><td class="${cls}">${escapeHtml(label)}</td></tr>`;
+    }).join('');
+    return `<article class="panel"><div class="panel-top"><h3>${escapeHtml(target.title)}</h3><span class="badge">${escapeHtml(target.file)}</span></div>
+      ${gate('Canary on correct code: '+canary.correct.failed+' of '+canary.correct.checks+' checks fail', canary.correct.failed===0, 'HEALTHY')}
+      ${gate('Canary on seeded defect: '+canary.seeded_defect.failed+' of '+canary.seeded_defect.checks+' checks fail', canary.seeded_defect.failed>0, 'CAUGHT')}
+      <div class="table-scroll"><table><thead><tr><th>CANDIDATE PATCH</th><th>GATE</th><th>ADVERSARIAL</th><th>DECISION</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="hint">Subtle fix (banker’s rounding), ${fix.trials} runs: the differential gate let it through ${fix.gate_let_through} times, the adversarial verifier ${fix.adversarial_let_through} times.</p></article>`;
+  }).join('');
+}
+refreshTrust().catch(showError);

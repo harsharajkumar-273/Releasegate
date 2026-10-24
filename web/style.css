@@ -177,3 +177,7 @@ dl { font-size: 11px; }
 .link-row a, .evidence-link { font-size: 11px; }
 .file-list { font-size: 10px; }
 @media (max-width: 620px) { .gate { font-size: 11px; } .gate strong { font-size: 8px; } #commit, #branches { font-size: 9px; } }
+
+.trust-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 18px; margin-top: 14px; }
+.table-scroll { overflow-x: auto; margin-top: 12px; }
+.table-scroll table { min-width: 420px; }
