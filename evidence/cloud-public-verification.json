@@ -1,0 +1,70 @@
+{
+  "url": "https://checkout-release-recovery-16890129443.us-central1.run.app",
+  "checked_at": "2026-10-21T05:56:46.104531+00:00",
+  "checkout": {
+    "results": [
+      {
+        "name": "Standard order",
+        "subtotal_cents": 10000,
+        "discount_percent": 0,
+        "tax_percent": 10,
+        "expected_cents": 11000,
+        "actual_cents": 11000,
+        "passed": true
+      },
+      {
+        "name": "Loyalty discount with tax",
+        "subtotal_cents": 10000,
+        "discount_percent": 20,
+        "tax_percent": 10,
+        "expected_cents": 8800,
+        "actual_cents": 8800,
+        "passed": true
+      },
+      {
+        "name": "Tax exempt customer",
+        "subtotal_cents": 10000,
+        "discount_percent": 20,
+        "tax_percent": 0,
+        "expected_cents": 8000,
+        "actual_cents": 8000,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  "checks": {
+    "/": {
+      "status": 200
+    },
+    "/health": {
+      "status": 200
+    },
+    "/api/evidence": {
+      "status": 200,
+      "candidate_sha": "729c4e82d67c0c50cc8ffae80deb14f026c280cb"
+    },
+    "/api/state": {
+      "status": 200,
+      "no_release_token": true
+    },
+    "/style.css": {
+      "status": 200
+    },
+    "/app.js": {
+      "status": 200
+    },
+    "/api/releases": {
+      "status": 403,
+      "mutation_denied": true
+    },
+    "/api/reviews": {
+      "status": 403,
+      "mutation_denied": true
+    },
+    "/api/verification-jobs": {
+      "status": 403,
+      "mutation_denied": true
+    }
+  }
+}
