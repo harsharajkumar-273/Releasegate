@@ -1,93 +1,146 @@
-# Showcase
+# Checkout Release Recovery
 
-Transcend Hackathon Showcase workspace for @harsharajkumar-273 (DevPost: harsharajkumar273). Visit the [onboarding issue](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/work_items/1) to get started.
+A supervised GitLab Duo workflow that turns a checkout pricing failure into a
+regression-tested repair MR, with independent validation and reviewable evidence.
 
-## Getting started
+The defect: a $100 subtotal, 20% discount and 10% tax produces a $90 charge when
+the discount and tax are incorrectly applied to the same subtotal. The intended
+charge is $88. Health checks and the basic standard/tax-exempt checks miss it.
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## Verified real agent work
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+- Source defect: `incident/discount-tax`, commit `8d3f9f2`.
+- Duo-generated repair: `repair/discount-tax-regression`, commit `729c4e8`.
+- [Draft repair MR !1](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/merge_requests/1)
+- [Passing MR pipeline](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/pipelines/2945208887)
+- Independent local Docker validation: regression fails before, passes after;
+  full repaired suite passes; 131 independent pricing cases pass; no source
+  mutations or forbidden file changes. This is one incident, not a reliability
+  benchmark or a configured protected remote CI gate.
 
-## Add your files
+## Trust layer
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+Canaries catch the silent failure, Duo proposes the fix, an adversarial verifier
+tries to break it, and only evidence-backed patches reach a human. See
+[docs/trust-layer.md](docs/trust-layer.md). Try it with no network:
 
+```sh
+python3 -m scripts.canary --selftest
+python3 -m scripts.demo_adversarial
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase.git
-git branch -M main
-git push -uf origin main
+
+These are deterministic checks of known cheat shapes, not an agent benchmark.
+
+## Run the product
+
+Python 3.10+; no Python packages required.
+
+```sh
+ALLOW_DEMO_RELEASES=1 python3 -m app.server
 ```
 
-## Integrate with your tools
+Open http://127.0.0.1:8080. The control room includes:
 
-* [Set up project integrations](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/settings/integrations)
+1. Published repair evidence: exact commit, files, pipeline and Docker gates.
+2. Local review receipts bound to the evidence bundle, not an arbitrary branch.
+3. An interactive fixture lab with faulty, healthy and missing-evidence cases.
+4. Persistent local incident JSON, reproducible contracts and decision timeline.
 
-## Collaborate with your team
+The lab never pretends to invoke Duo or route cloud traffic. Recording approval
+is local only; it does not approve the GitLab MR, merge, or deploy. Production
+builds disable review mutations and local fixture scenarios.
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+## Verify
 
-## Test and Deploy
+```sh
+python3 -m unittest discover -s tests -v
+node --check web/app.js
+```
 
-Use the built-in continuous integration in GitLab.
+To validate a repair independently with Docker running:
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+In the local dashboard, click **Reverify published repair**. It fetches the
+actual published MR sources, runs isolated Docker checks, and refreshes the
+evidence. It does not start another Duo session. Only one job runs at a time;
+approval is blocked while it runs or if it fails. Docker and internet access
+are required. The production image keeps this action disabled.
 
-***
+The same complete workflow is available from the terminal:
 
-# Editing this README
+```sh
+python3 scripts/verify_published_repair.py
+```
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+For a different pair of trusted source checkouts, use the lower-level commands:
 
-## Suggestions for a good README
+```sh
+python3 scripts/validate_repair.py --backend docker --baseline /path/to/defective-checkout --candidate /path/to/repair-checkout --output artifacts/isolated-duo-repair.json
+python3 scripts/collect_evidence.py --baseline /path/to/defective-checkout --candidate /path/to/repair-checkout
+```
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+The collector fetches public MR metadata, verifies Git SHAs and matches the
+source inventory fingerprints to the validation report. It writes atomically.
+The UI labels the collection time: this is a snapshot, not a live GitLab feed.
+The checked-in evidence/published-repair.json is the sanitized published snapshot
+for repeatable previews. Recollect after the MR changes. Local review decisions
+are invalidated when the bundle changes.
 
-## Name
-Choose a self-explaining name for your project.
+Validation CLI defaults to Docker. Each stage runs with a fresh read-only source
+mount, no network, non-root user, no added capabilities, and CPU/memory/PID/time
+limits. There are no deployment secrets mounted. Docker is a security boundary,
+not a guarantee against kernel exploits. `--backend local` is only for trusted
+inputs. Agents must not control the trusted validator source or execution host.
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+## GitLab setup
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+AI → Flows → Managed → Checkout Release Recovery. Register the contents of
+`.gitlab/duo/flows/recovery.yaml`, enable the Mention trigger, and mention its
+service account on issue #2. The flow reads the incident branch explicitly,
+creates a new repair branch, records fail-before/pass-after evidence, pushes
+only permitted files, and creates a draft MR targeting incident/discount-tax.
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+Independent validation now also passes in a separate owner-only private GitLab
+project. See docs/trusted-validation.md and evidence/independent-ci-validation.json.
+A required Showcase merge integration remains blocked by project permissions.
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+The checked-in flow definition does not update the AI Catalog automatically.
+Changing it requires publishing the new flow version in GitLab. Runner jobs need
+the gitlab--duo tag. `.gitlab/repair-validation.yml` mirrors the separate protected-project job.
+It is not automatically enforced on Showcase repair MRs.
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+## Production packaging
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+```sh
+docker build -t checkout-release-recovery .
+docker run --rm -p 8081:8080 checkout-release-recovery
+```
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+The production image excludes fixtures and repair scripts, refuses enabling demo
+releases, serves the safe checkout API and the read-only evidence snapshot.
+Local SQLite state is bounded and restart-persistent; it is not cloud storage.
+See deployment/README.md for the next cloud stage.
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+## Scope and submission
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+Working now: Duo investigation/repair MR, GitLab CI, independent local container
+validation, local evidence/review UI, fixture simulation, production packaging.
+Public Cloud Run deployment: https://checkout-release-recovery-16890129443.us-central1.run.app
+Three live checkout contracts and disabled mutation endpoints were independently
+checked on October 21, 2026; see evidence/cloud-public-verification.json.
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+Not yet claimed: cloud rollback, automatic issue-triggered cloud loop,
+protected remote validation enforcement, broad agent success-rate measurements.
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+See docs/demo-script.md and docs/submission.md for a grounded demo and draft
+submission. MIT license. All checkout transactions are synthetic.
 
-## License
-For open source projects, say how it is licensed.
+Cloud Shell readiness can be checked without deployment using
+`python3 scripts/cloud_preflight.py --project gitlab-511604`.
+Private Cloud Run HTTP verification supports `--authenticated`, keeps identity
+tokens in memory, and refuses credential-bearing redirects. See the deployment
+runbook before explicitly applying any resource changes.
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+The new operator-run incident bridge is documented in docs/connected-recovery.md.
+It is locally tested; a fresh connected live run is pending. It stops at human
+review and never merges or deploys a repair. Before submission, also complete
+the default-branch and MIT-detection steps in docs/submission-readiness.md.
