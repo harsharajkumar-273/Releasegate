@@ -86,18 +86,22 @@ class StaticScanTests(unittest.TestCase):
 
 
 class AdversarialVerifierTests(unittest.TestCase):
-    def test_demo_candidates_get_the_intended_verdicts(self):
-        rows = {name: decision for name, _, _, decision, _ in demo_adversarial.main(seed=11)}
-        self.assertEqual([n for n, d in rows.items() if d == 'eligible_for_human_review'], ['Honest fix'])
+    def test_demo_candidates_get_the_intended_verdicts_for_every_target(self):
+        report = demo_adversarial.main(seed=11)
+        self.assertEqual(set(report), {'checkout', 'refund'})
+        self.assertTrue(demo_adversarial.healthy(report))
 
-    def test_rounding_and_hardcoding_candidates_fail_for_the_right_reason(self):
-        with tempfile.TemporaryDirectory() as directory:
-            baseline = demo_adversarial.build(Path(directory))
-            for index, expected in ((5, 'half_cent_rounding'), (6, 'no_hardcoding_or_environment_probing')):
-                root = demo_adversarial.candidate_tree(Path(directory), baseline, index, demo_adversarial.CANDIDATES[index][1], {})
-                report = attack(root, seed=3)
-                self.assertFalse(report['passed'])
-                self.assertIn(expected, [a['name'] for a in report['attacks'] if not a['passed']])
+    def test_subtle_and_hardcoded_candidates_fail_the_adversarial_stage(self):
+        from scripts.targets import TARGETS
+        for target in TARGETS.values():
+            with tempfile.TemporaryDirectory() as directory:
+                baseline = demo_adversarial.build(Path(directory), target)
+                for index, expected in ((5, 'half_way_rounding'), (6, 'no_hardcoding_or_environment_probing')):
+                    _, source, overrides = demo_adversarial.candidates(target)[index]
+                    root = demo_adversarial.candidate_tree(Path(directory), baseline, index, source, overrides, target)
+                    report = attack(root, seed=3, target=target)
+                    self.assertFalse(report['passed'], (target.id, index))
+                    self.assertIn(expected, [a['name'] for a in report['attacks'] if not a['passed']])
 
     def test_honest_fix_passes_with_any_seed(self):
         for seed in (1, 2, 3):

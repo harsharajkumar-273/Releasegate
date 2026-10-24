@@ -7,24 +7,17 @@
 - One real Duo repair MR exists with a passing project pipeline.
 - A separate owner-only private project independently validated that repair
   in an ephemeral GitLab CI Docker job, including 131 pricing cases.
+- Validator pipeline 2982580218 (October 24) re-validated MR !1 on the updated validator,
+  including the adversarial verifier (six attacks, all passed).
+- Trust layer generalised to two target specs (checkout, refund) with a control-room panel;
+  measured results are in evidence/trust-report.json (deterministic, not an agent benchmark).
 - Owner-provided cloud output shows the private drill's named stable revision
   restored to 100% traffic and all three checkout contracts passing afterward.
 
-## Required source publication
+## Source publication (done October 24)
 
-Public API inspection on October 21 showed:
-- Project visibility: public.
-- Default branch: main.
-- Default branch files: README.md only.
-- GitLab detected license: none.
-
-The complete application and MIT LICENSE are on checkout-release-recovery.
-Before submission, create a PRODUCT merge request from checkout-release-recovery
-to main (separate from the agent's repair MR targeting incident/discount-tax).
-Review the full change and have an authorized person merge it, or have a
-Maintainer choose the complete application branch as the default branch.
-Then confirm the homepage shows the app README, source, CI history and MIT
-license in About. Do not change the agent MR's target to main.
+Product MR !3 is merged. The public project's default branch `main` holds the full
+application and GitLab detects the MIT license. Do not change the agent MR's target to main.
 
 ## Still pending
 

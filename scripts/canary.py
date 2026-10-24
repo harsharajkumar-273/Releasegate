@@ -48,11 +48,16 @@ def watch(probe, target, output, interval=60, max_runs=1, sleep=time.sleep):
     return None
 
 
-def selftest():
-    """Run the canary in-process against the correct and the seeded-defective checkout."""
-    from app.checkout import total
-    from fixtures.defective_checkout import total as defective
-    return {name: run_canary(fn) for name, fn in (('correct', total), ('seeded_defect', defective))}
+def selftest(targets=None):
+    """Run the canary in-process against each target's correct and seeded-defective implementation."""
+    import importlib
+    from scripts.targets import TARGETS
+    out = {}
+    for target in (targets or TARGETS.values()):
+        good = getattr(importlib.import_module(target.module), target.function)
+        bad = getattr(importlib.import_module('fixtures.defective_' + target.id), target.function)
+        out[target.id] = {name: run_canary(fn, spec=target) for name, fn in (('correct', good), ('seeded_defect', bad))}
+    return out
 
 
 if __name__ == '__main__':
@@ -65,9 +70,10 @@ if __name__ == '__main__':
     args = parser.parse_args()
     try:
         if args.selftest:
-            summary = {name: {'checks': r['checks'], 'failed': r['failed'], 'passed': r['passed']} for name, r in selftest().items()}
+            summary = {tid: {name: {'checks': r['checks'], 'failed': r['failed'], 'passed': r['passed']} for name, r in runs.items()}
+                       for tid, runs in selftest().items()}
             print(json.dumps(summary, indent=2))
-            raise SystemExit(0 if summary['correct']['passed'] and not summary['seeded_defect']['passed'] else 1)
+            raise SystemExit(0 if all(v['correct']['passed'] and not v['seeded_defect']['passed'] for v in summary.values()) else 1)
         if not args.url or not 1 <= args.max_runs <= 1000 or not 1 <= args.interval <= 3600:
             raise ValueError('Provide a URL, 1-1000 runs and a 1-3600 second interval')
         incident = watch(http_probe(args.url), args.url.rstrip('/'), args.output, args.interval, args.max_runs)
