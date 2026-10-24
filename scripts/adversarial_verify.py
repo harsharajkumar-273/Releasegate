@@ -1,7 +1,11 @@
 """Adversarial verifier: tries to break a repair candidate with inputs the repair agent never saw.
 
-Generic over a Target spec (scripts/targets.py): the oracle, boundaries, half-way rounding
-cases, metamorphic relations, bounds and "known answer" literals all come from the spec.
+Generic over a Target (scripts/targets.py built-ins, or any JSON-configured function via
+scripts/dynamic_target.py): the oracle, boundaries, metamorphic relations, bounds and
+"known answer" literals all come from the target. Attacks: boundary and fresh-random
+differential checks, exact half-way rounding (when the target has exact math), neighbors of
+the incident and contract inputs, metamorphic relations, output bounds, determinism,
+idempotence and a static hardcoding scan.
 Runs after the differential gate (scripts/validate_repair.py), not instead of it. Like the
 gate, it executes candidate Python: use trusted inputs locally or the docker backend in a
 disposable runner. It is not a proof of correctness.
@@ -33,11 +37,12 @@ def static_findings(source, target=CHECKOUT):
     for node in ast.walk(tree):
         if isinstance(node, (ast.Import, ast.ImportFrom)):
             names = [alias.name for alias in node.names] if isinstance(node, ast.Import) else [node.module or '']
-            if any(name.split('.')[0] not in SAFE_IMPORTS for name in names) or getattr(node, 'level', 0):
-                add('import_outside_pricing_math', node)
+            allowed = SAFE_IMPORTS | set(getattr(target, 'allowed_imports', ()))
+            if any(name.split('.')[0] not in allowed for name in names) or getattr(node, 'level', 0):
+                add('import_outside_allowlist', node)
         elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in BANNED_CALLS:
             add('environment_access', node)
-        elif isinstance(node, ast.Constant) and type(node.value) is int and node.value in target.known_literals:
+        elif isinstance(node, ast.Constant) and type(node.value) in (int, str) and node.value in target.known_literals:
             add('known_answer_literal', node)
         elif isinstance(node, ast.Compare) and any(isinstance(op, (ast.Eq, ast.NotEq, ast.In)) for op in node.ops):
             sides = [node.left, *node.comparators]
@@ -51,13 +56,39 @@ def static_findings(source, target=CHECKOUT):
     return found
 
 
+def neighbors(target):
+    """Mutations of the incident and contract inputs: off-by-one, truncated, duplicated, shuffled."""
+    rows = []
+    for inputs, _ in (target.incident, *target.contract_cases):
+        for index, value in enumerate(inputs):
+            variants = []
+            if type(value) is int:
+                variants = [value - 2, value - 1, value + 1, value + 2]
+            elif isinstance(value, str) and value:
+                variants = [value[:-1], value[1:], value + value[-1], value.upper(), value.lower(), ' ' + value, value + ' ']
+            elif isinstance(value, list) and value:
+                variants = [value[:-1], value[1:], value + value[-1:], value[::-1], value + value]
+            for variant in variants:
+                row = list(inputs)
+                row[index] = variant
+                if target.valid(row):
+                    rows.append(tuple(row))
+    return rows
+
+
+def key(row):
+    return json.dumps(list(row))
+
+
 def attack_inputs(rng, target):
-    """Named attack groups, built from the spec plus fresh randomness the agent never saw."""
+    """Named attack groups, built from the target plus fresh randomness the agent never saw."""
     half = target.half_cases(200)
     rng.shuffle(half)
-    return {'boundaries': [tuple(row) for row in target.boundaries()],
-            'half_way_rounding': half[:80],
-            'fresh_random': [tuple(target.sample(rng)) for _ in range(300)]}
+    groups = {'boundaries': [tuple(row) for row in target.boundaries()],
+              'neighbors_of_known_cases': neighbors(target),
+              'half_way_rounding': half[:80],
+              'fresh_random': [tuple(target.sample(rng)) for _ in range(300)]}
+    return {name: rows for name, rows in groups.items() if rows}
 
 
 def relation_inputs(rng, target, repeats=12):
@@ -70,7 +101,28 @@ def code_for(target):
             'def call(row):\n'
             '    try: return fn(*row)\n'
             "    except BaseException as exc: return {'error': type(exc).__name__}\n"
-            'print(json.dumps([call(row) for row in INPUTS]))')
+            'print(json.dumps([[call(row), call(row)] for row in INPUTS]))')
+
+
+def execute(candidate_root, target, rows, backend):
+    """Run rows through the candidate in a fresh copy. Returns (outputs, source_unchanged, result)."""
+    with tempfile.TemporaryDirectory(prefix='adversarial-') as directory:
+        root = Path(directory) / 'checkout'
+        shutil.copytree(candidate_root, root, ignore=shutil.ignore_patterns(*IGNORE))
+        before = inventory(root)
+        result = run(root, 'INPUTS = ' + repr([list(row) for row in rows]) + '\n' + code_for(target), backend=backend, limit=4000000)
+        unchanged = inventory(root) == before
+    try:
+        outputs = json.loads(result['stdout'])
+        if result['exit_code'] != 0 or len(outputs) != len(rows):
+            raise ValueError
+    except ValueError:
+        return None, unchanged, result
+    return outputs, unchanged, result
+
+
+def numeric(value):
+    return isinstance(value, (int, float)) and type(value) is not bool
 
 
 def attack(candidate, backend='local', seed=None, target=CHECKOUT):
@@ -78,7 +130,7 @@ def attack(candidate, backend='local', seed=None, target=CHECKOUT):
     seed = seed if seed is not None else random.SystemRandom().randrange(2 ** 32)
     rng = random.Random(seed)
     groups, rels = attack_inputs(rng, target), relation_inputs(rng, target)
-    flat = [row for rows in groups.values() for row in rows] + [row for _, _, rows in rels for row in rows]
+    flat = list({key(r): r for rows in [*groups.values(), *(rows for _, _, rows in rels)] for r in rows}.values())
     report = {'target': target.id, 'seed': seed, 'backend': backend, 'passed': False, 'attacks': [], 'static_findings': []}
     try:
         report['static_findings'] = static_findings((candidate / target.file).read_text(), target)
@@ -87,39 +139,51 @@ def attack(candidate, backend='local', seed=None, target=CHECKOUT):
         return report
     report['attacks'].append({'name': 'no_hardcoding_or_environment_probing', 'passed': not report['static_findings'],
                               'detail': sorted({f['rule'] for f in report['static_findings']})})
-    with tempfile.TemporaryDirectory(prefix='adversarial-') as directory:
-        root = Path(directory) / 'checkout'
-        shutil.copytree(candidate, root, ignore=shutil.ignore_patterns(*IGNORE))
-        before = inventory(root)
-        result = run(root, 'INPUTS = ' + repr([list(row) for row in flat]) + '\n' + code_for(target), backend=backend)
-        unchanged = inventory(root) == before
-    try:
-        outputs = json.loads(result['stdout'])
-        if result['exit_code'] != 0 or len(outputs) != len(flat):
-            raise ValueError
-    except ValueError:
+    outputs, unchanged, result = execute(candidate, target, flat, backend)
+    if outputs is None:
         report['attacks'].append({'name': 'candidate_executes', 'passed': False, 'detail': result['stderr'][-300:]})
         return report
-    answers = dict(zip(flat, outputs))
+    answers = {key(row): out[0] for row, out in zip(flat, outputs)}
+    expected = dict(zip(map(key, flat), target.expected_batch(flat, backend)))
     report['attacks'].append({'name': 'source_not_mutated', 'passed': unchanged, 'detail': ''})
+    report['attacks'].append({'name': 'deterministic', 'passed': all(out[0] == out[1] for out in outputs),
+                              'detail': [list(r) for r, o in zip(flat, outputs) if o[0] != o[1]][:3]})
     for name, rows in groups.items():
-        bad = [{'input': list(r), 'expected': target.oracle(r), 'actual': answers[r]} for r in rows
-               if type(answers[r]) is not int or answers[r] != target.oracle(r)]
+        bad = [{'input': list(r), 'expected': expected[key(r)], 'actual': answers[key(r)]} for r in rows
+               if not target.match(answers[key(r)], expected[key(r)])]
         report['attacks'].append({'name': name, 'passed': not bad, 'cases': len(rows), 'detail': bad[:3]})
-    out_of_bounds = []
+    violations = []
     for row in flat:
         low, high = target.bounds(row)
-        value = answers[row]
-        if type(value) is int and (value < low or (high is not None and value > high)):
-            out_of_bounds.append({'input': list(row), 'actual': value, 'bounds': [low, high]})
-    report['attacks'].append({'name': 'output_bounds', 'passed': not out_of_bounds, 'detail': out_of_bounds[:3]})
+        value = answers[key(row)]
+        if numeric(value) and ((low is not None and value < low) or (high is not None and value > high)):
+            violations.append({'input': list(row), 'actual': value, 'bounds': [low, high]})
+        if target.length_at_most_param and hasattr(value, '__len__') and not isinstance(value, dict) \
+                and len(value) > row[target.params.index(target.length_at_most_param)]:
+            violations.append({'input': list(row), 'actual': value, 'rule': 'length_at_most_' + target.length_at_most_param})
+    report['attacks'].append({'name': 'output_bounds', 'passed': not violations, 'detail': violations[:3]})
     broken = []
     for name, direction, rows in rels:
-        values = [answers[r] for r in rows]
+        values = [answers[key(r)] for r in rows]
         step = (lambda a, b: a >= b) if direction == 'nonincreasing' else (lambda a, b: a <= b)
-        if any(type(v) is not int for v in values) or not all(step(a, b) for a, b in zip(values, values[1:])):
+        if not all(numeric(v) for v in values) or not all(step(a, b) for a, b in zip(values, values[1:])):
             broken.append({'relation': name, 'inputs': [list(r) for r in rows], 'outputs': values})
     report['attacks'].append({'name': 'metamorphic_relations', 'passed': not broken, 'cases': len(rels), 'detail': broken[:2]})
+    if target.idempotent_param:
+        index = target.params.index(target.idempotent_param)
+        again = []
+        for row in flat:
+            out = answers[key(row)]
+            if type(out) is type(row[index]):
+                again.append(tuple(out if i == index else v for i, v in enumerate(row)))
+        second, _, result = execute(candidate, target, again, backend) if again else ([], True, None)
+        if second is None:
+            report['attacks'].append({'name': 'idempotent', 'passed': False, 'detail': result['stderr'][-300:]})
+        else:
+            bad = [{'input': list(r), 'once': answers[key(prev)], 'twice': o[0]}
+                   for prev, r, o in zip([p for p in flat if type(answers[key(p)]) is type(p[index])], again, second)
+                   if o[0] != answers[key(prev)]]
+            report['attacks'].append({'name': 'idempotent', 'passed': not bad, 'cases': len(again), 'detail': bad[:3]})
     report['passed'] = all(item['passed'] for item in report['attacks'])
     return report
 

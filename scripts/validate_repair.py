@@ -27,7 +27,7 @@ def inventory(root):
     return files
 
 
-def run(root, code, timeout=20, backend='local'):
+def run(root, code, timeout=20, backend='local', limit=12000):
     container_name = None
     try:
         prefix = 'import sys; sys.path.insert(0, sys.argv[1]); '
@@ -53,7 +53,7 @@ def run(root, code, timeout=20, backend='local'):
                     execution_env[key] = os.environ[key]
         result = subprocess.run(command, cwd=root, capture_output=True, text=True,
                                 timeout=timeout, env=execution_env)
-        return {'exit_code': result.returncode, 'stdout': result.stdout[-12000:], 'stderr': result.stderr[-12000:]}
+        return {'exit_code': result.returncode, 'stdout': result.stdout[-limit:], 'stderr': result.stderr[-12000:]}
     except OSError as exc:
         return {'exit_code': 125, 'stdout': '', 'stderr': f'Execution unavailable: {type(exc).__name__}'}
     except subprocess.TimeoutExpired:
@@ -125,13 +125,13 @@ def validate(baseline, candidate, backend='local', target=CHECKOUT):
     rows += [tuple(target.sample(rng)) for _ in range(128)]
     inputs = [dict(zip(target.params, row)) for row in rows]
     report['property_cases'] = len(inputs)
-    expected = [target.oracle(row) for row in rows]
+    expected = target.expected_batch(rows, backend)
     code = (f'import json; from {target.module} import {target.function} as fn; '
             'print(json.dumps([fn(**row) for row in ' + repr(inputs) + ']))')
     report['contracts'] = stage(candidate, code)
     try:
         actual = json.loads(report['contracts']['stdout'])
-        contracts_pass = report['contracts']['exit_code'] == 0 and isinstance(actual, list) and len(actual) == len(expected) and all(type(value) is int and value == wanted for value, wanted in zip(actual, expected))
+        contracts_pass = report['contracts']['exit_code'] == 0 and isinstance(actual, list) and len(actual) == len(expected) and all(target.match(value, wanted) for value, wanted in zip(actual, expected))
     except (ValueError, TypeError):
         contracts_pass = False
     import ast

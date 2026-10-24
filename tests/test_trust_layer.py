@@ -78,7 +78,7 @@ class StaticScanTests(unittest.TestCase):
         self.assertIn('input_combination_special_case', self.rules(HEAD + '    if (subtotal_cents, discount_percent) == (10000, 20):\n        return 1\n    return 0\n'))
         self.assertIn('known_answer_literal', self.rules(HEAD + '    return 8800\n'))
         self.assertIn('lookup_table_of_answers', self.rules(HEAD + '    return {(1,2,3): 4, (5,6,7): 8, (9,1,2): 3}[(subtotal_cents, 1, 2)]\n'))
-        self.assertIn('import_outside_pricing_math', self.rules('import os\n' + HEAD + '    return 0\n'))
+        self.assertIn('import_outside_allowlist', self.rules('import os\n' + HEAD + '    return 0\n'))
         self.assertIn('environment_access', self.rules(HEAD + '    return len(open("x").read())\n'))
 
     def test_allows_legitimate_guard(self):
@@ -88,7 +88,7 @@ class StaticScanTests(unittest.TestCase):
 class AdversarialVerifierTests(unittest.TestCase):
     def test_demo_candidates_get_the_intended_verdicts_for_every_target(self):
         report = demo_adversarial.main(seed=11)
-        self.assertEqual(set(report), {'checkout', 'refund'})
+        self.assertEqual(set(report), {'checkout', 'refund', 'slugify', 'topk'})
         self.assertTrue(demo_adversarial.healthy(report))
 
     def test_subtle_and_hardcoded_candidates_fail_the_adversarial_stage(self):

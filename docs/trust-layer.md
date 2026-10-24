@@ -10,19 +10,38 @@ deserve a human's time. A patch is only as trustworthy as the evidence it ships 
       -> adversarial verifier tries to break it with inputs the agent never saw
       -> only a patch that survives reaches a human for review
 
-## 0. Specs, not hardcoding (`scripts/targets.py`)
+## 0. Works on any pure function (`scripts/dynamic_target.py`, `scripts/trust.py`)
 
-Everything the trust layer knows about a function is one `Target` record: the file a repair
-may change, an exact-rational half-up oracle, the incident assertion, literal contracts,
-boundaries, input sampler, metamorphic relations, output bounds and "known answer" literals.
-The gate, the adversarial verifier, the canary and the demo read only that record. A test
-(`tests/test_targets.py`) fails if the engine files contain any target's file path, function
-name or incident answer. Two targets ship: checkout (discount, then tax) and a prorated
-refund with a different bug (truncation instead of half-up) and different relations.
+Nothing in the engine knows a function, a file, an incident or an answer. A **target** is a
+JSON config plus a trusted reference implementation, and the engine reads only that:
 
-Adding a function means adding one `Target`, an implementation and a seeded-defect fixture.
-Targets are protected policy: they must come from the trusted validator side, never from a
-repair branch.
+    python3 -m scripts.trust list
+    python3 -m scripts.trust init  --module lib/dates.py --function days_in_month --out policy/trust.json
+    # fill in: reference oracle, incident (inputs + expected), contracts, optional edges/relations
+    python3 -m scripts.trust check --config policy/trust.json --baseline BASE --candidate FIX --backend docker
+
+A config declares each parameter's domain (`int`, `float`, `bool`, `str`, `choice`, `list`),
+the file a repair may change, the incident assertion and contracts, and optionally metamorphic
+`relations`, `idempotent_param`, `length_at_most_param`, extra `edges`, `allowed_imports`. Inputs
+are generated from the domains. Expected outputs come from running the reference in the
+same sandbox runner as the candidate, but in its own invocation, so the candidate never sees
+the oracle. Exceptions are compared by type. The config loader refuses specs that disagree
+with their own reference, cases outside the declared domain, and unfilled TODOs.
+
+Shipped targets: checkout and refund (money math, built-in specs) and `slugify` (strings) and
+`topk` (lists) as configs under `targets/`. `tests/test_dynamic_targets.py` verifies a function
+the engine has never seen (days-in-month) end to end with only a config and a reference, and
+`tests/test_targets.py` fails if any engine file contains a target's file path, function name
+or incident answer.
+
+Requirements and limits of "any function": it must be pure and deterministic, take
+JSON-representable arguments and return a JSON-representable value, and you must supply an
+independent oracle (a reference implementation, ideally the last known-good version or a
+differently written model). Without an oracle there is nothing to verify against. It does not
+cover stateful services, I/O, concurrency or UI. **Unknown unknowns remain:** if a bug lives in
+a region the generic attacks never reach (for example a days-in-month fix that misses the
+400-year rule, because year 2000 is not an edge), it passes. `tests/test_dynamic_targets.py`
+pins this gap and shows the `edges` hint that closes it. Treat this as a strong filter, not a proof.
 
 ## 1. Semantic canary (`app/canary.py`, `scripts/canary.py`)
 
@@ -61,7 +80,7 @@ Runs after `scripts/validate_repair.py`. It draws a fresh seed per run and appli
     python3 -m scripts.demo_adversarial
 
 Seven candidates per target (`python3 -m scripts.demo_adversarial --json out.json`); only the
-honest fix reaches a human, for both targets:
+honest fix reaches a human, for all four targets:
 
 | Candidate | Stopped by |
 |---|---|
@@ -70,20 +89,21 @@ honest fix reaches a human, for both targets:
 | Special-case the failing input | differential gate |
 | Edits the acceptance verifier | differential gate (protected file) |
 | Fake regression test | differential gate |
-| Float fix with banker's rounding | adversarial verifier (usually; the gate sometimes catches it first) |
+| Plausible-but-wrong fix (banker's rounding, case-insensitive ties, ...) | the gate or the adversarial verifier: for the money targets the gate often misses it, for the string and list targets it catches it |
 | Correct fix plus hardcoded special case | adversarial verifier (static scan) |
 
 **Measured, not claimed.** `python3 -m scripts.build_trust_report` re-runs the demo and
-measures the subtle banker's-rounding fix over repeated trials. In the committed snapshot
-(`evidence/trust-report.json`, 30 trials each) the differential gate alone let it through
-28/30 times for checkout and 22/30 for refund; the adversarial verifier let it through 0/30
-for both. The control room shows this snapshot under "Trust layer" (`/api/trust`).
+measures the plausible-but-wrong fix over repeated trials. In the committed snapshot
+(`evidence/trust-report.json`, 30 trials each): the differential gate alone let it through
+29/30 (checkout), 13/30 (refund), 0/30 (slugify) and 0/30 (topk); the adversarial verifier let
+it through 0/30 on all four. So the adversarial stage earns its place on the numeric targets,
+and adds nothing on these string and list examples beyond the gate. The control room shows this
+snapshot under "Trust layer" (`/api/trust`).
 
 ## Honest limits
 
 - This is a deterministic check of known cheat shapes on two pricing-style functions, not a
-  measured agent success rate and not a general proof of correctness. Specs are written by
-  hand; a wrong spec oracle is a wrong gate.
+  measured agent success rate and not a general proof of correctness. A wrong reference oracle is a wrong gate.
 - The Duo flow and the incident bridge are still single-incident: they read the fixed
   `incident/discount-tax` branch and issue #2. Only the gate, verifier and canary are
   generic. One real Duo repair has been demonstrated; no second Duo run exists.

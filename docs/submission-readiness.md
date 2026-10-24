@@ -9,7 +9,8 @@
   in an ephemeral GitLab CI Docker job, including 131 pricing cases.
 - Validator pipeline 2982580218 (October 24) re-validated MR !1 on the updated validator,
   including the adversarial verifier (six attacks, all passed).
-- Trust layer generalised to two target specs (checkout, refund) with a control-room panel;
+- Trust layer generalised: config-driven targets (any pure function with a reference oracle),
+  four shipped (money, strings, lists), a `scripts.trust` CLI, and a control-room panel;
   measured results are in evidence/trust-report.json (deterministic, not an agent benchmark).
 - Owner-provided cloud output shows the private drill's named stable revision
   restored to 100% traffic and all three checkout contracts passing afterward.

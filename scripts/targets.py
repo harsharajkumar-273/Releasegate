@@ -33,6 +33,10 @@ class Target:
     plausible_source: str          # subtle wrong fix: float / banker's rounding
     verifier_path: str = None      # file whose literal CASES bind the baseline, if any
     defect_shapes: tuple = ()      # ((label, fn(inputs) -> wrong amount), ...) the canary may name
+    valid: Callable = lambda a: True   # is this input inside the function's documented domain?
+    idempotent_param: str = None   # f(..., f(x), ...) == f(x) when this parameter is replaced by the output
+    length_at_most_param: str = None   # output length must not exceed this parameter
+    allowed_imports: frozenset = frozenset()   # modules beyond the math basics the candidate may import
 
     @property
     def module(self):
@@ -44,6 +48,13 @@ class Target:
 
     def oracle(self, inputs):
         return floor(self.exact(inputs) + Fraction(1, 2))
+
+    def expected_batch(self, rows, backend='local'):
+        """Expected outputs for many inputs. Spec oracles are host-side pure math."""
+        return [self.oracle(tuple(row)) for row in rows]
+
+    def match(self, actual, expected):
+        return type(actual) is type(expected) and actual == expected
 
     def half_cases(self, limit=40):
         """Small inputs whose exact value is exactly x.5: where banker's rounding and floats diverge."""
@@ -87,6 +98,7 @@ CHECKOUT = Target(
                         for d in (0, 1, 50, 99, 100) for t in (0, 1, 50, 100)],
     scan_grid=lambda: ((s, d, t) for s in range(1, 41) for d in (0, 25, 50, 75) for t in (0, 25, 50, 100)),
     relations=_checkout_relations(), bounds=lambda a: (0, None),
+    valid=lambda a: 0 <= a[0] <= 10000000 and 0 <= a[1] <= 100 and 0 <= a[2] <= 100,
     known_literals=frozenset({8800, 9000, 11000, 8000}),
     defect_source=('def total(subtotal_cents, discount_percent, tax_percent):\n'
                    '    return round(subtotal_cents * (100 + tax_percent - discount_percent) / 100)\n'),
@@ -131,6 +143,7 @@ REFUND = Target(
                         for u, t in ((0, 1), (1, 1), (0, 366), (366, 366), (1, 3), (1, 2), (2, 3), (7, 30), (30, 31))],
     scan_grid=lambda: ((p, u, t) for t in range(1, 13) for u in range(t + 1) for p in range(1, 41)),
     relations=_refund_relations(), bounds=lambda a: (0, a[0]),
+    valid=lambda a: 0 <= a[0] <= 10000000 and 1 <= a[2] <= 366 and 0 <= a[1] <= a[2],
     known_literals=frozenset({6667, 6666}),
     defect_source=('def refund_cents(paid_cents, days_used, days_total):\n'
                    '    return paid_cents * (days_total - days_used) // days_total\n'),
@@ -142,7 +155,20 @@ REFUND = Target(
 TARGETS = {target.id: target for target in (CHECKOUT, REFUND)}
 
 
+def all_targets(root=None):
+    """Built-in targets plus every config target under targets/*/trust.json (trusted policy files)."""
+    from pathlib import Path
+    from scripts.dynamic_target import load_target
+    base = Path(root) if root else Path(__file__).resolve().parents[1]
+    found = dict(TARGETS)
+    for config in sorted((base / 'targets').glob('*/trust.json')):
+        target = load_target(config)
+        found[target.id] = target
+    return found
+
+
 def get(target_id):
-    if target_id not in TARGETS:
+    targets = all_targets()
+    if target_id not in targets:
         raise ValueError('Unknown target ' + repr(target_id))
-    return TARGETS[target_id]
+    return targets[target_id]
