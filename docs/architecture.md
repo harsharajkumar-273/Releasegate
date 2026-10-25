@@ -38,5 +38,7 @@ authentication and are disabled in production.
 scripts/cloud_release.py prepares a tagged, zero-broad-traffic Cloud Run candidate,
 checks real HTTP outcomes, and restores stable routing on failure. Passing
 verification waits for human approval. This code has unit tests with stubbed
-cloud commands; no live cloud deployment is currently claimed. Protected remote
+cloud commands; that automated release script is not claimed as live proof.
+The public Cloud Run application is deployed, and the owner-operated private
+rollback drill was completed separately. Protected remote
 validation project/runner settings remain an external integration requirement.

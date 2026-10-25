@@ -12,7 +12,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-from scripts.verify_live import verify_http, developer_identity
+from scripts.verify_live import developer_identity
+from scripts.verify_public_demo import verify_demo
 
 
 def traffic_spec(service):
@@ -66,7 +67,7 @@ def release(project, region, service, image, tag, execute=gcloud, verify=None, a
         result['candidate_revision'] = entry['revisionName']
         result['candidate_url'] = entry['url']
         if verify is None:
-            evidence = verify_http(entry['url'], developer_identity() if authenticated else None)
+            evidence = verify_demo(entry['url'], developer_identity() if authenticated else None)
             accepted = evidence.get('passed') is True
         else:
             evidence = verify(entry['url'])

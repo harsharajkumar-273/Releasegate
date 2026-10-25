@@ -36,6 +36,7 @@ class Target:
     valid: Callable = lambda a: True   # is this input inside the function's documented domain?
     idempotent_param: str = None   # f(..., f(x), ...) == f(x) when this parameter is replaced by the output
     length_at_most_param: str = None   # output length must not exceed this parameter
+    endpoint: object = None            # optional read-only HTTP calculation probe
     allowed_imports: frozenset = frozenset()   # modules beyond the math basics the candidate may import
 
     @property
@@ -134,6 +135,7 @@ def _refund_relations():
 
 
 REFUND = Target(
+    endpoint={'path':'/api/refund','result_key':'refund_cents'},
     id='refund', title='Prorated refund (unused days)', file='app/refund.py', function='refund_cents',
     params=('paid_cents', 'days_used', 'days_total'), exact=_refund_exact,
     incident=((10000, 1, 3), 6667),

@@ -11,7 +11,8 @@ class EvidenceTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.path=Path(self.temp.name)/'evidence.json'
         self.db=Path(self.temp.name)/'reviews.db'
-        self.data={'schema_version':1,'ready_for_review':True,'repair':{'sha':'a'*40}}
+        self.data={'schema_version':1,'ready_for_review':True,'repair':{'sha':'a'*40},
+                   'validation':{'passed':True,'bound_to_source':True,'backend':'docker','adversarial':{'passed':True}}}
         self.path.write_text(json.dumps(self.data))
         self.evidence=Evidence(self.path,self.db)
 
@@ -43,6 +44,30 @@ class EvidenceTests(unittest.TestCase):
         key=self.evidence.snapshot()['fingerprint']
         self.evidence.record_review(key,'rejected')
         with self.assertRaises(EvidenceError): self.evidence.record_review(key,'approved')
+
+    def test_historical_ready_flag_cannot_authorize_current_review(self):
+        self.data['validation'].pop('adversarial')
+        self.path.write_text(json.dumps(self.data))
+        snapshot=self.evidence.snapshot()
+        self.assertTrue(snapshot['available'])
+        self.assertFalse(snapshot['ready_for_review'])
+        self.assertFalse(snapshot['verification_policy_current'])
+        with self.assertRaises(EvidenceError):
+            self.evidence.record_review(snapshot['fingerprint'],'approved')
+
+    def test_pending_verification_hides_old_fallback_and_blocks_review(self):
+        fallback=Path(self.temp.name)/'fallback.json'
+        fallback.write_text(json.dumps(self.data))
+        self.path.write_text(json.dumps({'schema_version':1,'ready_for_review':False,
+                                        'verification_pending':True}))
+        evidence=Evidence(self.path,self.db,fallback=fallback)
+        current=evidence.snapshot()
+        self.assertFalse(current['available'])
+        self.assertFalse(current['ready_for_review'])
+        self.assertIsNone(current['review'])
+        for decision in ('approved','rejected'):
+            with self.assertRaises(EvidenceError):
+                evidence.record_review(current['fingerprint'],decision)
 
     def test_missing_evidence_explicit(self):
         self.assertFalse(Evidence().snapshot()['available'])

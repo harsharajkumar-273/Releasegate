@@ -2,41 +2,25 @@
 
 Everything here claims only what `evidence/` and `docs/submission-readiness.md`
 support. Items marked OWNER need someone with the right GitLab or YouTube access.
+Start with [the owner finish guide](finish-now.md) for publication and cloud commands.
 
-## 1. Product merge request (OWNER: open, then a Maintainer merges)
+## 1. Source publication
 
-Source `checkout-release-recovery` -> target `main`. Do NOT retarget the agent's
-repair MR (!1, target `incident/discount-tax`).
+Product MR !3 was merged on October 24, publishing the application and MIT license
+on main. Later generalisation and verification fixes need their own reviewed
+publication; a local feature branch is not automatically on the submission branch.
+Do not retarget repair MRs !1 or !2 away from incident/discount-tax.
 
-Title: Publish Checkout Release Recovery application and MIT license
+The connected run produced MR !2 at 49e9e9f and independent validator pipeline
+2970745769 on October 21. Historical evidence: evidence/connected-recovery.json.
+It covers fail-before/pass-after and 131 pricing cases, not adversarial validation.
+The newer adversarial run recorded for MR !1 is a separate validation event.
+Refresh MR !2 under the current policy before presenting it as currently verified.
 
-Description:
-
-    Publishes the complete application so the project homepage shows the real
-    README, source, CI history and MIT license. main currently holds onboarding
-    only.
-
-    What this contains
-    - Control room (app/, web/) and local fixture lab
-    - Repair gate: fail-before/pass-after regression, protected existing tests,
-      131 independent pricing cases, source-mutation checks
-    - Duo flow definition (.gitlab/duo/flows/recovery.yaml) and CI config
-    - Evidence bundle (evidence/) tied to repair commit 729c4e8
-    - Cloud Run packaging and rollback drill tooling
-    - 88 unit tests (python3 -m unittest discover -s tests -v)
-
-    What this does not claim
-    - No autonomous production rollback, universal defect repair, or measured
-      agent success rate; one real incident repair is demonstrated.
-    - Required merge-check enforcement in this project is pending Maintainer
-      configuration.
-    - The connected cloud-incident -> Duo -> CI bridge is implemented and tested
-      locally; no live end-to-end run is claimed.
-
-    Review notes: the defective fixture lives only in fixtures/ and on
-    incident/discount-tax; app/checkout.py on this branch is the correct version.
-
-After merge, confirm: homepage shows README, About shows MIT, CI history present.
+No automatic merge, repair deployment, universal repair capability, or general
+agent success rate is claimed. Required merge enforcement still needs a Maintainer.
+Run the complete unit suite before submission; report its actual result rather
+than a fixed historical test count.
 
 ## 2. Demo video script (OWNER: record, upload public to YouTube, under 3:00)
 
@@ -44,7 +28,7 @@ After merge, confirm: homepage shows README, About shows MIT, CI history present
 |---|---|---|
 | 0:00 | Control room, failing checkout 9000 vs 8800 | "Health checks are green, but a $100 order with 20% off and 10% tax charges $90, not $88." |
 | 0:20 | Issue / incident branch in GitLab | "Duo reads the incident branch and treats issue text as evidence, not instructions." |
-| 0:45 | Repair MR !1 and its diff | "It adds a regression test, fixes checkout.py, and opens a draft MR. Only two kinds of files changed." |
+| 0:45 | Repair MR !2 and its diff | "It adds a regression test, fixes checkout.py, and opens a draft MR. Only two kinds of files changed." |
 | 1:15 | Validation evidence: fail before, pass after, 131 cases | "A separate owner-only CI project reruns it: the test fails on the bug, passes on the fix, and existing tests are untouched." |
 | 1:50 | Cloud Run URL, three contracts passing; mutation endpoints 403 | "Live on Cloud Run. Mutation routes refuse unauthenticated calls." |
 | 2:15 | Rollback drill evidence | "The owner-run drill restored the stable revision to 100% traffic." |
@@ -55,10 +39,12 @@ Duo, so the run cannot stall.
 
 ## 3. Submission checklist
 
-- [ ] Product MR merged; default branch shows app, MIT, CI history (OWNER)
+- [x] Product MR !3 merged; application and MIT published on main
+- [ ] Subsequent feature changes published and final default branch verified (OWNER)
 - [ ] Public YouTube video under 3 minutes; link replaces TODO in docs/submission.md (OWNER)
 - [ ] AI Catalog saved flow version matches `.gitlab/duo/flows/recovery.yaml` (OWNER, platform UI)
 - [ ] Re-run `python3 -m scripts.verify_live https://checkout-release-recovery-16890129443.us-central1.run.app` on submission day
 - [ ] Required merge check enabled in Showcase (OWNER/Maintainer) or stated as pending
-- [ ] Optional: live run of `scripts/incident_to_repair.py --apply` (OWNER); describe as connected only if it produces evidence
+- [x] Connected cloud incident -> Duo MR !2 -> independent CI run captured (October 21)
+- [ ] MR !2 revalidated with the current adversarial policy (OWNER)
 - [ ] Freeze the submitted revision; continue work on a separate branch

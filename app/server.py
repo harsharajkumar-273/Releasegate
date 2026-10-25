@@ -68,6 +68,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(self.server.verification.snapshot())
         if self.path == '/api/evidence':
             return self.reply(self.server.evidence.snapshot())
+        if self.path == '/api/timeline':
+            from app.timeline import timeline
+            try:return self.reply(timeline(WEB.parent/'evidence',self.server.evidence.snapshot()))
+            except ValueError as exc:raise EvidenceError('Timeline evidence is unreadable') from exc
+        if self.path == '/api/rejection-demo':
+            return self.reply(load_trust(WEB.parent/'evidence/rejection-demo.json'))
         if self.path == '/api/trust':
             return self.reply(load_trust(self.server.trust_path))
         if self.path == '/health':
@@ -81,10 +87,10 @@ class Handler(BaseHTTPRequestHandler):
         if match:
             incident = self.server.controller.incident(int(match.group(1)))
             return self.reply(incident if incident else {'error': 'Incident not found'}, 200 if incident else 404)
-        if self.path in ('/app.js', '/style.css'):
+        if self.path in ('/app.js', '/challenge.js', '/style.css'):
             body = (WEB / self.path[1:]).read_bytes()
             self.send_response(200)
-            self.response_headers('application/javascript' if self.path == '/app.js' else 'text/css')
+            self.response_headers('application/javascript' if self.path.endswith('.js') else 'text/css')
             self.send_header('Content-Length', str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -144,6 +150,17 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply(receipt)
                 except EvidenceError as exc:
                     return self.reply({'error': str(exc)}, 409)
+            if self.path == '/api/refund':
+                from app.refund import refund_cents
+                keys=('paid_cents','days_used','days_total')
+                values={key:data[key] for key in keys}
+                if any(type(value) is not int for value in values.values()):
+                    raise ValueError('Expected integers')
+                if not (0<=values['paid_cents']<=10000000 and
+                        1<=values['days_total']<=366 and
+                        0<=values['days_used']<=values['days_total']):
+                    raise ValueError('Out of range')
+                return self.reply({'refund_cents':refund_cents(**values)})
             if self.path == '/api/checkout':
                 keys = ('subtotal_cents', 'discount_percent', 'tax_percent')
                 values = {key: data[key] for key in keys}

@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-10-24T05:45:42.439920+00:00",
-  "source_sha": "a5506d0cc550e2cc66f4cadd17a903177f69bf46",
-  "working_tree_dirty": true,
+  "generated_at": "2026-10-24T07:02:14.510604+00:00",
+  "source_sha": "73437d7247b27f366ee6b394fb884237e58901d2",
+  "working_tree_dirty": false,
   "demo_seed": 7,
   "backend": "local",
   "targets": {
@@ -73,7 +73,7 @@
       "subtle_fix": {
         "candidate": "Plausible fix: subtly wrong",
         "trials": 30,
-        "gate_let_through": 29,
+        "gate_let_through": 27,
         "adversarial_let_through": 0
       }
     },
@@ -87,7 +87,7 @@
         },
         "seeded_defect": {
           "checks": 44,
-          "failed": 20
+          "failed": 17
         }
       },
       "candidates": [
@@ -144,7 +144,7 @@
       "subtle_fix": {
         "candidate": "Plausible fix: subtly wrong",
         "trials": 30,
-        "gate_let_through": 13,
+        "gate_let_through": 14,
         "adversarial_let_through": 0
       }
     },
@@ -229,7 +229,7 @@
         },
         "seeded_defect": {
           "checks": 39,
-          "failed": 10
+          "failed": 5
         }
       },
       "candidates": [
@@ -291,5 +291,6 @@
       }
     }
   },
-  "scope": "Deterministic checks of known cheat shapes on four small pure functions (money math, strings, lists), run locally on candidates this repository generates. Not an agent benchmark, a success rate, or a proof of correctness."
+  "scope": "Deterministic checks of known cheat shapes on four small pure functions (money math, strings, lists), run locally on candidates this repository generates. Not an agent benchmark, a success rate, or a proof of correctness.",
+  "source_capture": "git archive of source_sha"
 }
