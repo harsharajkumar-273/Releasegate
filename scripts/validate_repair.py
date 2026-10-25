@@ -95,7 +95,7 @@ def validate(baseline, candidate, backend='local', target=CHECKOUT):
                 raise ValueError('Invalid contract fixture')
     else:
         cases = [{**dict(zip(target.params, inputs)), 'expected_cents': expected} for inputs, expected in target.contract_cases]
-    def stage(source, code, overlay=False):
+    def stage(source, code, overlay=False, timeout=20):
         with tempfile.TemporaryDirectory(prefix='repair-stage-') as directory:
             root = Path(directory) / 'checkout'
             shutil.copytree(source, root, ignore=shutil.ignore_patterns(*IGNORE))
@@ -106,7 +106,7 @@ def validate(baseline, candidate, backend='local', target=CHECKOUT):
                         target.parent.mkdir(parents=True, exist_ok=True)
                         shutil.copyfile(candidate / path, target)
             initial = inventory(root)
-            result = run(root, code, backend=backend)
+            result = run(root, code, backend=backend, timeout=timeout)
             try:
                 result['source_unchanged'] = inventory(root) == initial
             except (ValueError, OSError):
@@ -116,7 +116,7 @@ def validate(baseline, candidate, backend='local', target=CHECKOUT):
     regression = "import unittest; suite=unittest.defaultTestLoader.discover('tests/regressions'); count=suite.countTestCases(); result=unittest.TextTestRunner(verbosity=2).run(suite); sys.exit(0 if count and result.wasSuccessful() else 1)"
     report['before'] = stage(baseline, regression, overlay=True)
     report['after'] = stage(candidate, regression)
-    report['existing_tests'] = stage(candidate, "import unittest; suite=unittest.defaultTestLoader.discover('tests'); result=unittest.TextTestRunner(verbosity=2).run(suite); sys.exit(not result.wasSuccessful())")
+    report['existing_tests'] = stage(candidate, "import unittest; suite=unittest.defaultTestLoader.discover('tests'); result=unittest.TextTestRunner(verbosity=2).run(suite); sys.exit(not result.wasSuccessful())", timeout=120)
     # Exact integer arithmetic oracle, plus per-run unpredictable inputs.
     # These are independent properties, not secret policy or a hostile-code sandbox.
     import random

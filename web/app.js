@@ -40,7 +40,7 @@ async function refreshEvidence() {
   if (!evidence.available) { updateControls(); return; }
   const {repair,validation,pipeline} = evidence;
   $('repair-status').textContent = `MR !${repair.iid ?? 1} · ${repair.state}`;
-  $('gate-status').textContent = validation.passed && validation.bound_to_source ? (evidence.independent_ci ? 'Verified in GitLab CI' : 'Verified locally') : 'Not verified';
+  $('gate-status').textContent = evidence.verification_policy_current ? (evidence.independent_ci ? 'Verified in GitLab CI' : 'Verified locally') : 'Historical checks · revalidate';
   $('mr-title').textContent = repair.title;
   $('mr-state').textContent = repair.draft ? 'DRAFT MR' : repair.state.toUpperCase();
   $('commit').textContent = repair.sha;
@@ -168,3 +168,11 @@ async function refreshTrust() {
   }).join('');
 }
 refreshTrust().catch(showError);
+
+async function refreshIncidentProof() {
+  const [trail,rejection] = await Promise.all([api('/api/timeline'),api('/api/rejection-demo')]);
+  $('timeline-scope').textContent=(trail.recorded_at ? new Date(trail.recorded_at).toLocaleString()+' · ' : '')+trail.scope;
+  $('incident-timeline').innerHTML=trail.stages.map((step,index)=>`<article class="panel"><span class="eyebrow">${index+1} / ${escapeHtml(step.actor)}</span><h3>${escapeHtml(step.name)}</h3><span class="badge">${escapeHtml(step.status.toUpperCase())}</span><p class="hint">${escapeHtml(step.detail)}</p>${step.url ? `<a href="${safeUrl(step.url)}" target="_blank" rel="noopener noreferrer">Inspect evidence ↗</a>` : ''}</article>`).join('');
+  $('rejection-demo').innerHTML=rejection.available ? rejection.rows.map(row=>`<div class="event"><div><strong>${escapeHtml(row.target)} · ${escapeHtml(row.candidate)}</strong><p>Incident test: ${row.incident_passes?'PASS':'FAIL'} · Adversarial checks: ${row.adversarial_passed?'PASS':'REJECTED'}</p>${row.counterexamples.map(c=>`<p class="hint counterexample">Input: <code>${escapeHtml(JSON.stringify(Object.fromEntries(row.parameters.map((name,index)=>[name,c.input[index]]))))}</code><br>Expected: <strong>${escapeHtml(JSON.stringify(c.expected))}</strong> · Actual: <strong>${escapeHtml(JSON.stringify(c.actual))}</strong></p>`).join('')}</div></div>`).join('') : '<p>Rejection experiment has not been captured.</p>';
+}
+refreshIncidentProof().catch(showError);

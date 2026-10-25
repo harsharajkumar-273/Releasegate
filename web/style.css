@@ -181,3 +181,25 @@ dl { font-size: 11px; }
 .trust-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 18px; margin-top: 14px; }
 .table-scroll { overflow-x: auto; margin-top: 12px; }
 .table-scroll table { min-width: 420px; }
+
+.counterexample code { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.challenge-panel fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.challenge-fields { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; }
+.challenge-fields label { display: grid; align-content: start; gap: 8px; font-size: 12px; color: var(--text); }
+.challenge-fields input, .challenge-fields select { width: 100%; min-width: 0; border: 1px solid #3c4652; border-radius: 7px; background: #0c1117; color: var(--text); font: inherit; padding: 12px; }
+.challenge-fields input:focus, .challenge-fields select:focus { outline: 2px solid var(--mint); outline-offset: 2px; }
+.challenge-fields small { color: var(--muted); font-size: 10px; }
+.challenge-presets { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 22px; }
+.challenge-presets button { padding: 7px 12px; }
+#challenge-status { color: var(--mint); min-height: 24px; }
+.challenge-results { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; margin: 20px 0; }
+.challenge-results article { border: 1px solid var(--line); border-radius: 9px; padding: 18px; background: #ffffff02; min-width: 0; }
+.challenge-results .label { font-size: 8px; letter-spacing: .6px; }
+.challenge-results strong { display: block; font-size: clamp(18px,2.2vw,30px); margin: 12px 0; overflow-wrap: anywhere; }
+.challenge-results .pass { color: var(--mint); }
+.challenge-results .fail { color: var(--red); }
+.challenge-case { overflow-wrap: anywhere; font-family: ui-monospace,monospace; }
+#challenge-export { margin-top: 12px; }
+@media(max-width:960px) { .challenge-fields { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media(max-width:620px) { .challenge-fields, .challenge-results { grid-template-columns: 1fr; } .challenge-panel .actions { display: flex; flex-wrap: wrap; } }

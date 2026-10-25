@@ -18,6 +18,12 @@ charge is $88. Health checks and the basic standard/tax-exempt checks miss it.
   mutations or forbidden file changes. This is one incident, not a reliability
   benchmark or a configured protected remote CI gate.
 
+The connected October 21 run produced [MR !2](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/merge_requests/2)
+at `49e9e9f`, independently verified by private CI pipeline 2970745769.
+[Historical connected evidence](evidence/connected-recovery.json) predates the
+adversarial stage; revalidation under the current policy remains pending.
+Both MRs address the same seeded incident, not two different production defects.
+
 ## Trust layer
 
 Canaries catch the silent failure, Duo proposes the fix, an adversarial verifier
@@ -157,3 +163,28 @@ The new operator-run incident bridge is documented in docs/connected-recovery.md
 It is locally tested; a fresh connected live run is pending. It stops at human
 review and never merges or deploys a repair. Before submission, also complete
 the default-branch and MIT-detection steps in docs/submission-readiness.md.
+
+## Second incident and connected evidence
+
+[Refund workflow instructions](docs/refund-demo.md) prepare a separate seeded
+refund defect, canary capture, restricted Duo flow and independent CI validation.
+This is locally implemented and tested; the live refund Duo run remains pending.
+The control room's **Incident proof** timeline labels historical evidence and
+pending steps, and the trust panel shows executed counterexamples for plausible
+patches. Neither panel claims autonomous cloud rollback or automatic merging.
+
+## Try the running calculation
+
+The **Try it yourself** section accepts custom checkout/refund inputs, rounding
+presets and eight bounded fresh cases. Every actual amount comes from a new
+same-origin HTTP request. An independent BigInt browser oracle checks the result;
+a clearly labeled browser demonstration illustrates the wrong rounding policy.
+Visitors can download their calculation results. This performs no GitLab writes,
+agent runs, approvals, merges or deployments, and works with demo mutations disabled.
+The interface is prepared locally; publish the reviewed build before sharing it
+as part of the Cloud Run demo.
+
+For the remaining owner-run publication, revalidation and cloud promotion steps,
+see [Finish publishing](docs/finish-now.md). The October 25 cloud audit confirms
+the new visitor experience still needs deployment; local features are not
+a claim that the public service has been updated.

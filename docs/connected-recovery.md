@@ -1,8 +1,12 @@
 # Connected recovery: owner-run steps
 
-This bridge is implemented and tested locally. A fresh cloud-incident-to-Duo-to-CI
-run has NOT yet been demonstrated. The manual cloud rollback drill was performed
-by the owner; do not present those commands as agent-driven recovery.
+A connected cloud-incident-to-Duo-to-CI run completed on October 21, 2026:
+Duo published MR !2 at `49e9e9f`, and independent validator pipeline 2970745769
+verified fail-before/pass-after and 131 pricing cases. The captured historical
+result is in `evidence/connected-recovery.json`. It predates adversarial validation;
+a fresh run is needed to demonstrate the current policy on this MR.
+The manual cloud rollback drill was performed by the owner; do not present
+those commands as agent-driven recovery.
 
 ## 1. Publish the prepared source
 
@@ -66,6 +70,11 @@ the validated mr_iid input, and retrieves its successful artifacts. It rejects a
 SHA, wrong target, stale or mismatched evidence, or failed validation.
 Only one local process may operate on a given output state file. Checkpoints
 and an owner-note search avoid repeating the mention after an interruption.
+Resuming always re-fetches the current MR and CI artifact. Changes to the local
+verification policy or protected validator main invalidate the cached pipeline
+and start fresh independent CI without another Duo mention. Cached readiness
+is withdrawn before rechecking, and failures leave the dashboard ineligible.
+An unchanged policy may reuse its pipeline only after fresh artifact checks.
 If any phase times out, inspect the actual GitLab session before resuming; do
 not blindly start another repair. Agent repairs retain the two-attempt limit.
 
