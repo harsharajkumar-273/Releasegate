@@ -4,7 +4,8 @@ A connected cloud-incident-to-Duo-to-CI run completed on October 21, 2026:
 Duo published MR !2 at `49e9e9f`, and independent validator pipeline 2970745769
 verified fail-before/pass-after and 131 pricing cases. The captured historical
 result is in `evidence/connected-recovery.json`. It predates adversarial validation;
-a fresh run is needed to demonstrate the current policy on this MR.
+it was revalidated on October 25 in private pipeline 2987758148 at trusted commit
+79395b2. All nine adversarial groups passed; see evidence/published-repair.json.
 The manual cloud rollback drill was performed by the owner; do not present
 those commands as agent-driven recovery.
 

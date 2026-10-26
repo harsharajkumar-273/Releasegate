@@ -15,6 +15,11 @@
 - Owner-provided cloud output shows the private drill's named stable revision
   restored to 100% traffic and all three checkout contracts passing afterward.
 
+- MR !2 was freshly revalidated on October 25 (Chicago time) in private pipeline
+  2987758148 at trusted validator commit 79395b2. All nine adversarial groups and
+  131 pricing cases passed. The current packaged evidence is evidence/published-repair.json;
+  the October 21 connected report is retained separately as historical evidence.
+
 ## Source publication (done October 24)
 
 Product MR !3 is merged. The public project's default branch `main` holds the full
@@ -62,10 +67,9 @@ Publish and recheck this build on Cloud Run before inviting judges to use it.
 
 - Required independent merge enforcement in Showcase: needs an authorized
   Maintainer/Owner and a working integration; settings-write request returned 403.
-- Revalidate connected MR !2 with the current adversarial policy. The October 21
-  connected run succeeded (private pipeline 2970745769), but predates that policy.
-  Historical evidence: evidence/connected-recovery.json. Canary-triggered live
-  Duo execution remains undemonstrated; the completed run used the cloud drill.
+- Canary-triggered live Duo execution remains undemonstrated; the completed
+  connected run used the operator-captured cloud drill. The refund flow is prepared
+  but its live Duo run remains pending.
 - Final check that the saved AI Catalog flow version matches the repo definition.
 - Owner-provided public YouTube video (explicitly excluded from current work).
 - Actual Devpost form review/submission. Do not submit without its required video.

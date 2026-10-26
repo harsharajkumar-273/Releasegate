@@ -45,7 +45,8 @@ Human review does not automatically merge or promote. No carbon-reduction claim.
 
 The operator bridge completed a connected run on October 21: captured cloud
 incident -> Duo MR !2 (`49e9e9f`) -> private CI pipeline 2970745769 -> human review.
-See evidence/connected-recovery.json. That run predates adversarial checks;
-revalidation under the current policy remains pending. The cloud rollback was
+See evidence/connected-recovery.json. That historical run predates adversarial checks. Fresh independent pipeline
+2987758148 revalidated MR !2 on October 25 with all nine adversarial groups passing;
+see evidence/published-repair.json. The cloud rollback was
 operator-driven, and the reusable verifier's other targets are local experiments.
 See docs/connected-recovery.md for owner-run steps.
