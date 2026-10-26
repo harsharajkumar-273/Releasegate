@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-10-26T17:23:50.699570+00:00",
+  "checked_at": "2026-10-26T17:36:31.666392+00:00",
   "flows": [
     {
       "name": "checkout",
@@ -14,6 +14,13 @@
       "released": true,
       "matches_repository": true,
       "sha256": "2a22807bd16c5c8f330b282fd29784eadb1dbe10f63ba3502ed11b640e61f725"
+    },
+    {
+      "name": "slugify",
+      "version": "gid://gitlab/Ai::Catalog::ItemVersion/1038310",
+      "released": true,
+      "matches_repository": true,
+      "sha256": "ea46b003db251299a2b4e7f515f7bfbb4a9d21bf2e335c981f5a41cc5afac15b"
     }
   ]
 }

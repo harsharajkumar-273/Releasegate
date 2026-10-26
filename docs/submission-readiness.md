@@ -1,5 +1,8 @@
 # Submission readiness — October 25, 2026 (America/Chicago)
 
+Latest submission-day checks, third real repair and actual rejection:
+[October 26 status](submission-day-status.md). The dated history below is retained.
+
 ## Completed and evidenced
 
 - Product MR !4 merged to main at d512bf0eab3761bcb51a4420425904e0c546ff6c.

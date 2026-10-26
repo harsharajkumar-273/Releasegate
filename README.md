@@ -18,10 +18,36 @@ calculation, and download the results. The visitor challenge does not invoke Duo
 |---|---|---|
 | [Checkout MR !2](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/merge_requests/2), `49e9e9f` | [Passed](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/pipelines/2970725189) | [131 pricing cases + nine adversarial groups](evidence/published-repair.json) |
 | [Refund MR !5](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/merge_requests/5), `0cdb074f` | [Passed](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/pipelines/2987870821) | [132 pricing cases + nine adversarial groups](evidence/refund-repair.json) |
+| [URL slug MR !10](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/merge_requests/10), `cebd85d` | [Passed](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/pipelines/2991033608) | [131 function cases + nine adversarial groups](evidence/slug-repair.json) |
 
-Both repairs remain draft MRs for human review. Independent jobs run in a private
+All three accepted repairs remain draft MRs for human review. Independent jobs run in a private
 owner-controlled project; their dated public JSON snapshots are provided above.
 Private CI passing does not enforce a required merge check in Showcase.
+
+## A real agent patch rejected
+
+Duo's [slug repair MR !9](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/merge_requests/9)
+fixes the reported example, yet drops a character when leading whitespace meets
+the length limit: `slugify(" Hello World", 5)` returns `"hell"`, where the trusted
+contract requires `"hello"`. Independent Docker CI rejected that exact commit
+`66144b7`; its incident regression passed after the fix, but existing tests and
+independent comparisons failed. [Actual rejection and counterexample](evidence/duo-rejection.json).
+This is a real Duo candidate, distinct from the controlled wrong-patch experiments.
+A second and final Duo attempt produced [MR !10](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/merge_requests/10),
+which passed 131 function cases and nine adversarial groups in independent Docker
+CI. The rejected MR !9 was preserved unchanged. Both stop before merge/deployment.
+
+## Scheduled live canary
+
+An hourly GitLab schedule sends fresh semantic HTTP probes to both public
+calculators. Its first run passed **55 checks** (27 checkout, 28 refund) at
+**2026-10-26 17:26:44 UTC**.
+[Inspect the public canary job](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/jobs/17478619274)
+or [the timestamped snapshot](evidence/live-canary.json).
+[Scheduled pipelines](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/pipelines?source=schedule)
+show subsequent execution times and results. This monitor never invokes agents,
+merges, changes routing or deploys. The published control-room timeline remains
+a dated evidence snapshot; it is not a live feed of these scheduled jobs.
 
 ## Verified real agent work
 

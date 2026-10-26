@@ -48,10 +48,30 @@ live private CI feed. Finite tests and a reference oracle do not prove correctne
 The deliberately broken baseline has a failed pipeline. That is the before-fix
 control; compare it with the repaired MR's passing pipeline.
 
+## Inspect a real rejection
+
+[Slug MR !9](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/merge_requests/9)
+is a real Duo candidate, not a manually generated cheat patch. Its original
+incident regression passes after the change, yet an input with leading whitespace
+loses a character: `slugify(" Hello World", 5)` gives `"hell"`, expected `"hello"`.
+[The independent rejection snapshot](../evidence/duo-rejection.json) binds the
+failure to the actual MR SHA and includes the isolated Docker counterexample.
+
+The second and final attempt produced [slug MR !10](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/merge_requests/10).
+[Its accepted evidence](../evidence/slug-repair.json) records 131 function cases,
+nine adversarial groups and the exact corrected SHA. MR !9 was preserved unchanged.
+
+## Check monitoring provenance
+
+The [first scheduled canary job](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/jobs/17478619274)
+passed 55 fresh semantic HTTP probes. Its [saved report](../evidence/live-canary.json)
+includes the actual check time and per-target failure counts. Later scheduled
+pipelines show the running monitor; no canary run automatically triggers Duo.
+
 ## The demonstrated stopping point
 
 Incident → real Duo repair MR → separate independent CI → human review.
 Neither repair MR has been merged or deployed. Required remote merge enforcement
 is unconfigured. The cloud rollback drill and public product deployment were
-operator actions. Two seeded incidents demonstrate the workflow; they do not
+operator actions. Three seeded incidents demonstrate the workflow; they do not
 establish an agent success rate.

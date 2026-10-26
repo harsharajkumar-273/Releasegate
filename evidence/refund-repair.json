@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "collected_at": "2026-10-26T04:12:16.155512+00:00",
+  "collected_at": "2026-10-26T17:31:03.876904+00:00",
   "ready_for_review": true,
   "target": "refund",
   "repair": {
@@ -48,7 +48,7 @@
     "property_cases": 132,
     "adversarial": {
       "passed": true,
-      "seed": 846713938,
+      "seed": 3805095800,
       "attacks": [
         {
           "name": "no_hardcoding_or_environment_probing",
@@ -89,14 +89,15 @@
       ]
     }
   },
-  "scope": "Real refund Duo repair on an isolated seeded local incident, independently validated in owner-controlled CI. No repair merge or deployment.",
+  "scope": "Published real Duo repair revalidated for submission in separate owner-controlled GitLab CI. No repair merge or deployment; required external merge enforcement remains unconfigured.",
   "cloud": {
     "status": "not_deployed"
   },
   "independent_ci": {
     "project_id": 87894424,
-    "pipeline_id": 2987875668,
-    "url": "https://gitlab.com/harsharajkumar-273/checkout-repair-validator/-/pipelines/2987875668",
-    "trusted_source_sha": "79395b227ba5ca4c6feab9af066e715634adf085"
+    "pipeline_id": 2991006619,
+    "job_id": 17478728153,
+    "url": "https://gitlab.com/harsharajkumar-273/checkout-repair-validator/-/pipelines/2991006619",
+    "trusted_source_sha": "3354d33e7d45fa3e20c6dbc4c4e8d626fcf615ff"
   }
 }
