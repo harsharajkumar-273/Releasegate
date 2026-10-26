@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "source_sha": "d512bf0eab3761bcb51a4420425904e0c546ff6c",
+  "build_id": "e7ba40ae-1b2b-4371-af0d-e6dd04cc7c00",
+  "project": "gitlab-511604",
+  "region": "us-central1",
+  "service": "checkout-release-recovery",
+  "revision": "checkout-release-recovery-00003-ben",
+  "image": "us-central1-docker.pkg.dev/gitlab-511604/checkout-recovery/checkout@sha256:f576ad7e095b0bdf1e4e3e05bf979d18619da078933828477b70a5478045329a",
+  "previous_traffic": "checkout-release-recovery-00002-mtq=100",
+  "promoted_traffic": "checkout-release-recovery-00003-ben=100",
+  "url": "https://checkout-release-recovery-16890129443.us-central1.run.app",
+  "verified_at": "2026-10-26T04:14:36.964181+00:00",
+  "public_checks_passed": true,
+  "public_checks": 14,
+  "scope": "User-approved product demo deployment. Zero-traffic candidate verified before promotion, then public HTTP checks passed. Neither agent repair MR was merged or deployed. Operator evidence, not signed cloud attestation."
+}

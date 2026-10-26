@@ -1,6 +1,12 @@
 # Finish publishing (owner-run steps)
 
-Prepared October 25. The code is ready for final tests and publication. These steps
+Completed product publication and deployment on October 25 (America/Chicago):
+MR !4 merged at d512bf0; Cloud Build e7ba40ae-1b2b-4371-af0d-e6dd04cc7c00 built
+that source; checkout-release-recovery-00003-ben was verified at zero traffic,
+promoted to 100%, and passed all 14 public checks. See evidence/public-release.json.
+MR !2 current-policy validation passed in 2987758148. The real refund MR !5 passed
+independent pipeline 2987875668. The instructions below are retained as a runbook;
+completed operations must not be repeated merely to make a demonstration. These steps
 change remote state only when you run them. They never change IAM or merge a repair.
 The video remains the owner's task. Do not submit Devpost without its required video.
 
@@ -77,8 +83,8 @@ newer routing decision.
 ## 5. Optional second live incident, then freeze
 
 Follow docs/refund-demo.md to enable the new refund flow, publish its dedicated
-incident branch and collect a real refund MR/CI run. This is still pending; do
-not describe the local demonstrations as a completed refund agent run. The
+incident branch and collect a real refund MR/CI run. The completed run is recorded in evidence/refund-repair.json; do
+not confuse its real agent evidence with the separate locally generated patch experiments. The
 existing checkout run remains the submission's established live evidence.
 
 Confirm the saved checkout catalog flow matches the repo version. Required
