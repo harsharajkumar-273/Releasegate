@@ -15,7 +15,8 @@ The connected run produced MR !2 at 49e9e9f and independent validator pipeline
 2970745769 on October 21. Historical evidence: evidence/connected-recovery.json.
 It covers fail-before/pass-after and 131 pricing cases, not adversarial validation.
 The newer adversarial run recorded for MR !1 is a separate validation event.
-Refresh MR !2 under the current policy before presenting it as currently verified.
+MR !2 has now passed current-policy validation in private pipeline 2987758148
+on October 25; evidence/published-repair.json contains that fresh result.
 
 No automatic merge, repair deployment, universal repair capability, or general
 agent success rate is claimed. Required merge enforcement still needs a Maintainer.
@@ -46,5 +47,5 @@ Duo, so the run cannot stall.
 - [ ] Re-run `python3 -m scripts.verify_live https://checkout-release-recovery-16890129443.us-central1.run.app` on submission day
 - [ ] Required merge check enabled in Showcase (OWNER/Maintainer) or stated as pending
 - [x] Connected cloud incident -> Duo MR !2 -> independent CI run captured (October 21)
-- [ ] MR !2 revalidated with the current adversarial policy (OWNER)
+- [x] MR !2 revalidated with the current adversarial policy (pipeline 2987758148)
 - [ ] Freeze the submitted revision; continue work on a separate branch

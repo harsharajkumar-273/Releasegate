@@ -21,7 +21,9 @@ charge is $88. Health checks and the basic standard/tax-exempt checks miss it.
 The connected October 21 run produced [MR !2](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/merge_requests/2)
 at `49e9e9f`, independently verified by private CI pipeline 2970745769.
 [Historical connected evidence](evidence/connected-recovery.json) predates the
-adversarial stage; revalidation under the current policy remains pending.
+adversarial stage. MR !2 was freshly revalidated in independent pipeline
+2987758148 on October 25 with all nine adversarial groups passing; the current
+packaged snapshot is evidence/published-repair.json.
 Both MRs address the same seeded incident, not two different production defects.
 
 ## Trust layer

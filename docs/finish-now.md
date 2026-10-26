@@ -16,9 +16,11 @@ from that branch into main, check its pipeline and review/merge as the product
 owner. This is separate from repair MRs targeting incident branches. Do not
 retarget MR !2 to main or merge it as part of this publishing step.
 
-## 2. Refresh the existing real MR !2 evidence
+## 2. Existing MR !2 evidence (completed October 25; instructions retained)
 
-Start Docker Desktop on the Mac. Resume the existing recorded incident:
+Current packaged evidence already records successful private pipeline 2987758148.
+Local Docker is not needed for the bridge because validation runs in private CI.
+For a future explicit refresh, resume the existing recorded incident:
 
     python3 scripts/incident_to_repair.py --incident artifacts/cloud-incident.json --apply
 
