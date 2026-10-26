@@ -9,6 +9,8 @@ from pathlib import Path
 from urllib.request import urlopen
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.validate_repair import inventory
+from scripts.repair_targets import for_branch
+from scripts.targets import CHECKOUT
 
 PROJECT = 87405874
 API = f'https://gitlab.com/api/v4/projects/{PROJECT}'
@@ -30,11 +32,11 @@ def git_sha(path):
     return subprocess.check_output(['git', '-C', str(path), 'rev-parse', 'HEAD'], text=True).strip()
 
 
-def allowed_diff(row):
+def allowed_diff(row, target=CHECKOUT):
     path = row.get('new_path', '')
     if row.get('deleted_file') or row.get('renamed_file'):
         return False
-    if path == 'app/checkout.py':
+    if path == target.file:
         return True
     # The independent inventory gate separately ensures regression files are new.
     import re
@@ -52,6 +54,7 @@ if __name__ == '__main__':
     if not 1 <= args.mr <= 1000000:
         parser.error('Invalid merge request number')
     mr = get(f'/merge_requests/{args.mr}')
+    target = for_branch(mr['target_branch'])
     diffs = get(f'/merge_requests/{args.mr}/diffs?per_page=100')
     baseline, candidate = Path(args.baseline), Path(args.candidate)
     validation = json.loads(Path(args.validation).read_text())
@@ -67,10 +70,10 @@ if __name__ == '__main__':
     files = [row['new_path'] for row in diffs]
     pipeline = mr.get('head_pipeline') or {}
     adversarial = validation.get('adversarial') or {}
-    ready = bound and validation.get('passed') is True and adversarial.get('passed') is True and validation.get('backend') == 'docker' and pipeline.get('status') == 'success' and bool(diffs) and len(diffs)<100 and all(allowed_diff(row) for row in diffs) and mr['target_branch'] == 'incident/discount-tax' and mr['state'] == 'opened'
+    ready = bound and validation.get('passed') is True and adversarial.get('passed') is True and validation.get('backend') == 'docker' and pipeline.get('status') == 'success' and bool(diffs) and len(diffs)<100 and all(allowed_diff(row,target) for row in diffs) and validation.get('target') == target.id and mr['state'] == 'opened'
     stages = {key: {'exit_code': validation.get(key, {}).get('exit_code'), 'source_unchanged': validation.get(key, {}).get('source_unchanged')} for key in ('before','after','existing_tests','contracts')}
     data = {'schema_version': 1, 'collected_at': datetime.now(timezone.utc).isoformat(),
-            'ready_for_review': bool(ready), 'repair': {'iid':args.mr,'sha': mr['sha'], 'base_sha': mr['diff_refs']['base_sha'], 'url': mr['web_url'], 'title': mr['title'], 'source_branch': mr['source_branch'], 'target_branch': mr['target_branch'], 'state': mr['state'], 'draft': mr['draft'], 'files': files},
+            'ready_for_review': bool(ready), 'target':target.id, 'repair': {'iid':args.mr,'sha': mr['sha'], 'base_sha': mr['diff_refs']['base_sha'], 'url': mr['web_url'], 'title': mr['title'], 'source_branch': mr['source_branch'], 'target_branch': mr['target_branch'], 'state': mr['state'], 'draft': mr['draft'], 'files': files},
             'pipeline': {'status': pipeline.get('status'), 'url': pipeline.get('web_url')},
             'validation': {'passed': validation.get('passed'), 'backend': validation.get('backend'), 'bound_to_source': bound, 'stages': stages, 'property_cases': validation.get('property_cases'),
                           'adversarial': {'passed': adversarial.get('passed'), 'seed': adversarial.get('seed'), 'attacks': [{'name': a.get('name'), 'passed': a.get('passed')} for a in adversarial.get('attacks', [])]}},

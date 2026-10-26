@@ -13,6 +13,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from scripts.collect_evidence import get
 from scripts.validate_repair import validate
 from scripts.adversarial_verify import attack
+from scripts.repair_targets import for_branch
 
 ROOT=Path(__file__).resolve().parents[1]
 REPOSITORY='https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase.git'
@@ -34,7 +35,8 @@ def verify_published(output_dir, mr_iid=1):
     head=mr['sha']
     if any(not re.fullmatch('[0-9a-f]{40}',sha) for sha in (base,head)):
         raise ValueError('Invalid published commit IDs')
-    if mr['target_branch']!='incident/discount-tax' or mr['state']!='opened':
+    target=for_branch(mr['target_branch'])
+    if mr['state']!='opened':
         raise ValueError('Expected open incident repair MR')
     print('Fetching published baseline and repair commits...',flush=True)
     with tempfile.TemporaryDirectory(prefix='published-repair-') as directory:
@@ -46,10 +48,10 @@ def verify_published(output_dir, mr_iid=1):
         for sha,path in ((base,baseline),(head,candidate)):
             git(['-C',str(repository),'worktree','add','--quiet','--detach',str(path),sha])
         print('Running independent read-only Docker stages...',flush=True)
-        report=validate(baseline,candidate,backend='docker')
+        report=validate(baseline,candidate,backend='docker',target=target)
         if report.get('passed'):
             print('Running adversarial verifier on the candidate...',flush=True)
-            report['adversarial']=attack(candidate,backend='docker')
+            report['adversarial']=attack(candidate,backend='docker',target=target)
             if not report['adversarial']['passed']:
                 report['passed']=False
                 report['reason']='Adversarial verifier broke the candidate'

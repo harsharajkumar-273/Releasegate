@@ -49,7 +49,7 @@ class FakeAPI:
         if path.endswith('/pipeline'):return {'id':99,'sha':'d'*40,'web_url':'https://gitlab.com/example/pipeline/99'}
         if path.endswith('/pipelines/99'):return {'id':99,'sha':'d'*40,'status':'success'}
         if '/pipelines/99/jobs?' in path:return [{'id':100,'name':'validate_published_repair','status':'success'}]
-        if path.endswith('/evidence.json'):return {'ready_for_review':True,'validation':{'bound_to_source':True,'backend':'docker','adversarial':{'passed':True}},'repair':{'iid':3,'sha':'e'*40 if self.stale else SHA}}
+        if path.endswith('/evidence.json'):return {'ready_for_review':True,'validation':{'passed':True,'bound_to_source':True,'backend':'docker','adversarial':{'passed':True}},'repair':{'iid':3,'sha':'e'*40 if self.stale else SHA}}
         raise AssertionError(path)
 
 
@@ -78,6 +78,68 @@ class ConnectionTests(unittest.TestCase):
             self.assertEqual(len(api.posts),2)
             self.assertEqual(api.posts[1][1]['inputs'],{'mr_iid':'3'})
             self.assertNotIn('variables',api.posts[1][1])
+
+    def test_old_policy_starts_fresh_ci_without_another_duo_mention(self):
+        with tempfile.TemporaryDirectory() as directory,patch('builtins.print'):
+            path=Path(directory)/'state.json';api=FakeAPI()
+            connect(incident(),path,api)
+            state=json.loads(path.read_text());state.pop('validation_policy')
+            state['independent_evidence']['validation'].pop('adversarial')
+            path.write_text(json.dumps(state))
+            result=connect(incident(),path,api)
+            self.assertEqual(result['status'],'awaiting_human_review')
+            self.assertTrue(result['independent_evidence']['validation']['adversarial']['passed'])
+            self.assertEqual(sum(p.endswith('/notes') for p,_ in api.posts),1)
+            self.assertEqual(sum(p.endswith('/pipeline') for p,_ in api.posts),2)
+
+    def test_changed_policy_or_validator_invalidates_cached_pipeline(self):
+        for field in ('validation_policy','trusted_validator_sha'):
+            with self.subTest(field=field),tempfile.TemporaryDirectory() as directory,patch('builtins.print'):
+                path=Path(directory)/'state.json';api=FakeAPI()
+                connect(incident(),path,api)
+                state=json.loads(path.read_text());state[field]='outdated'
+                path.write_text(json.dumps(state))
+                connect(incident(),path,api)
+                self.assertEqual(sum(p.endswith('/pipeline') for p,_ in api.posts),2)
+
+    def test_resume_refetches_artifact_and_withdraws_readiness_on_failure(self):
+        class MissingAdversarial(FakeAPI):
+            def request(self,path,method='GET',data=None):
+                value=super().request(path,method,data)
+                if path.endswith('/evidence.json'):value['validation'].pop('adversarial')
+                return value
+        with tempfile.TemporaryDirectory() as directory,patch('builtins.print'):
+            path=Path(directory)/'state.json'
+            connect(incident(),path,FakeAPI())
+            with self.assertRaisesRegex(ValueError,'adversarial'):
+                connect(incident(),path,MissingAdversarial())
+            self.assertNotEqual(json.loads(path.read_text())['status'],'awaiting_human_review')
+            self.assertNotIn('independent_evidence',json.loads(path.read_text()))
+            self.assertFalse(json.loads((path.parent/'evidence.json').read_text())['ready_for_review'])
+
+    def test_resume_with_failed_identity_check_withdraws_readiness(self):
+        class UnavailableIdentity(FakeAPI):
+            def verify_identity(self):raise RuntimeError('Identity unavailable')
+        with tempfile.TemporaryDirectory() as directory,patch('builtins.print'):
+            path=Path(directory)/'state.json'
+            connect(incident(),path,FakeAPI())
+            with self.assertRaisesRegex(RuntimeError,'Identity unavailable'):
+                connect(incident(),path,UnavailableIdentity())
+            self.assertNotEqual(json.loads(path.read_text())['status'],'awaiting_human_review')
+            self.assertFalse(json.loads((path.parent/'evidence.json').read_text())['ready_for_review'])
+
+    def test_resume_rejects_changed_repair_and_withdraws_readiness(self):
+        class ChangedRepair(FakeAPI):
+            def request(self,path,method='GET',data=None):
+                value=super().request(path,method,data)
+                if path.endswith('/merge_requests/3'):value['sha']='f'*40
+                return value
+        with tempfile.TemporaryDirectory() as directory,patch('builtins.print'):
+            path=Path(directory)/'state.json'
+            connect(incident(),path,FakeAPI())
+            with self.assertRaisesRegex(ValueError,'changed'):
+                connect(incident(),path,ChangedRepair())
+            self.assertFalse(json.loads((path.parent/'evidence.json').read_text())['ready_for_review'])
 
     def test_stale_independent_artifact_cannot_mark_ready(self):
         with tempfile.TemporaryDirectory() as directory,patch('builtins.print'):

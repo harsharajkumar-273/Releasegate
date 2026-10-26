@@ -1,13 +1,15 @@
 {
   "schema_version": 1,
-  "collected_at": "2026-10-21T05:34:33.295097+00:00",
+  "collected_at": "2026-10-26T03:25:06.335085+00:00",
   "ready_for_review": true,
+  "target": "checkout",
   "repair": {
-    "sha": "729c4e82d67c0c50cc8ffae80deb14f026c280cb",
+    "iid": 2,
+    "sha": "49e9e9f33ff8dad1b8fc8b19c891b82e9527bdb3",
     "base_sha": "8d3f9f21dc1cddde45327f434c08f2d67bc97f84",
-    "url": "https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/merge_requests/1",
-    "title": "Draft: Fix discount-then-tax total in checkout (total(10000,20,10) = 8800)",
-    "source_branch": "repair/discount-tax-regression",
+    "url": "https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/merge_requests/2",
+    "title": "Draft: [Recovery:24eb28586d48] Apply discount before tax in checkout total",
+    "source_branch": "repair/discount-tax-recovery-24eb28586d48",
     "target_branch": "incident/discount-tax",
     "state": "opened",
     "draft": true,
@@ -19,7 +21,7 @@
   },
   "pipeline": {
     "status": "success",
-    "url": "https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/pipelines/2945208887"
+    "url": "https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/pipelines/2970725189"
   },
   "validation": {
     "passed": true,
@@ -43,10 +45,58 @@
         "source_unchanged": true
       }
     },
-    "property_cases": 131
+    "property_cases": 131,
+    "adversarial": {
+      "passed": true,
+      "seed": 2351235815,
+      "attacks": [
+        {
+          "name": "no_hardcoding_or_environment_probing",
+          "passed": true
+        },
+        {
+          "name": "source_not_mutated",
+          "passed": true
+        },
+        {
+          "name": "deterministic",
+          "passed": true
+        },
+        {
+          "name": "boundaries",
+          "passed": true
+        },
+        {
+          "name": "neighbors_of_known_cases",
+          "passed": true
+        },
+        {
+          "name": "half_way_rounding",
+          "passed": true
+        },
+        {
+          "name": "fresh_random",
+          "passed": true
+        },
+        {
+          "name": "output_bounds",
+          "passed": true
+        },
+        {
+          "name": "metamorphic_relations",
+          "passed": true
+        }
+      ]
+    }
   },
-  "scope": "One published Duo repair. Local Docker validation; protected remote gate and cloud deployment remain separate.",
+  "scope": "Published Duo repair validated in separate owner-controlled GitLab CI. Human approval remains required; merge enforcement is not configured.",
   "cloud": {
     "status": "not_deployed"
+  },
+  "independent_ci": {
+    "project_id": 87894424,
+    "pipeline_id": 2987758148,
+    "url": "https://gitlab.com/harsharajkumar-273/checkout-repair-validator/-/pipelines/2987758148",
+    "trusted_source_sha": "79395b227ba5ca4c6feab9af066e715634adf085"
   }
 }

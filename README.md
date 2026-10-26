@@ -18,6 +18,14 @@ charge is $88. Health checks and the basic standard/tax-exempt checks miss it.
   mutations or forbidden file changes. This is one incident, not a reliability
   benchmark or a configured protected remote CI gate.
 
+The connected October 21 run produced [MR !2](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/merge_requests/2)
+at `49e9e9f`, independently verified by private CI pipeline 2970745769.
+[Historical connected evidence](evidence/connected-recovery.json) predates the
+adversarial stage. MR !2 was freshly revalidated in independent pipeline
+2987758148 on October 25 with all nine adversarial groups passing; the current
+packaged snapshot is evidence/published-repair.json.
+Both MRs address the same seeded incident, not two different production defects.
+
 ## Trust layer
 
 Canaries catch the silent failure, Duo proposes the fix, an adversarial verifier
@@ -27,9 +35,22 @@ tries to break it, and only evidence-backed patches reach a human. See
 ```sh
 python3 -m scripts.canary --selftest
 python3 -m scripts.demo_adversarial
+python3 -m scripts.build_trust_report   # refresh evidence/trust-report.json
 ```
 
-These are deterministic checks of known cheat shapes, not an agent benchmark.
+The engine is not tied to one function. A target is a JSON config plus a trusted reference
+implementation, so the same gate, adversarial verifier and canary protect any pure function:
+
+```sh
+python3 -m scripts.trust list
+python3 -m scripts.trust init --module lib/dates.py --function days_in_month --out policy/trust.json
+python3 -m scripts.trust check --config policy/trust.json --baseline BASE --candidate FIX
+```
+
+Four targets ship (money math, strings, lists); the control room's Trust layer section shows
+the latest snapshot. It needs an independent oracle per function and cannot see bugs in
+regions its attacks never reach. These are deterministic checks of known cheat shapes, not
+an agent benchmark. Details and limits: [docs/trust-layer.md](docs/trust-layer.md).
 
 ## Run the product
 
@@ -144,3 +165,28 @@ The new operator-run incident bridge is documented in docs/connected-recovery.md
 It is locally tested; a fresh connected live run is pending. It stops at human
 review and never merges or deploys a repair. Before submission, also complete
 the default-branch and MIT-detection steps in docs/submission-readiness.md.
+
+## Second incident and connected evidence
+
+[Refund workflow instructions](docs/refund-demo.md) prepare a separate seeded
+refund defect, canary capture, restricted Duo flow and independent CI validation.
+This is locally implemented and tested; the live refund Duo run remains pending.
+The control room's **Incident proof** timeline labels historical evidence and
+pending steps, and the trust panel shows executed counterexamples for plausible
+patches. Neither panel claims autonomous cloud rollback or automatic merging.
+
+## Try the running calculation
+
+The **Try it yourself** section accepts custom checkout/refund inputs, rounding
+presets and eight bounded fresh cases. Every actual amount comes from a new
+same-origin HTTP request. An independent BigInt browser oracle checks the result;
+a clearly labeled browser demonstration illustrates the wrong rounding policy.
+Visitors can download their calculation results. This performs no GitLab writes,
+agent runs, approvals, merges or deployments, and works with demo mutations disabled.
+The interface is prepared locally; publish the reviewed build before sharing it
+as part of the Cloud Run demo.
+
+For the remaining owner-run publication, revalidation and cloud promotion steps,
+see [Finish publishing](docs/finish-now.md). The October 25 cloud audit confirms
+the new visitor experience still needs deployment; local features are not
+a claim that the public service has been updated.
