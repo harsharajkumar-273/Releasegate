@@ -1,0 +1,19 @@
+{
+  "checked_at": "2026-10-26T17:23:50.699570+00:00",
+  "flows": [
+    {
+      "name": "checkout",
+      "version": "gid://gitlab/Ai::Catalog::ItemVersion/1037980",
+      "released": true,
+      "matches_repository": true,
+      "sha256": "613ea608fb9543e7556e6036aeb8a32d1facd7b583c9c1fc6fd0d8af7e2d3bc5"
+    },
+    {
+      "name": "refund",
+      "version": "gid://gitlab/Ai::Catalog::ItemVersion/1037968",
+      "released": true,
+      "matches_repository": true,
+      "sha256": "2a22807bd16c5c8f330b282fd29784eadb1dbe10f63ba3502ed11b640e61f725"
+    }
+  ]
+}
