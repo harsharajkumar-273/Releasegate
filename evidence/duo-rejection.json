@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "collected_at": "2026-10-26T17:29:55.179375+00:00",
+  "ready_for_review": false,
+  "target": "slugify",
+  "repair": {
+    "iid": 9,
+    "sha": "66144b7437f68197b139ac2a75ef704d9dea8338",
+    "base_sha": "07e13b1de728773606e85089add26b788e1ee9ed",
+    "url": "https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/merge_requests/9",
+    "title": "Draft: Fix slugify trailing hyphen after truncation",
+    "source_branch": "repair/slug-truncation-regression",
+    "target_branch": "incident/slug-truncation",
+    "state": "opened",
+    "draft": true,
+    "files": [
+      "examples/slugify.py",
+      "tests/regressions/__init__.py",
+      "tests/regressions/test_slugify_truncation.py"
+    ]
+  },
+  "pipeline": {
+    "status": "failed",
+    "url": "https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/pipelines/2990996448"
+  },
+  "validation": {
+    "passed": false,
+    "backend": "docker",
+    "bound_to_source": true,
+    "stages": {
+      "before": {
+        "exit_code": 1,
+        "source_unchanged": true
+      },
+      "after": {
+        "exit_code": 0,
+        "source_unchanged": true
+      },
+      "existing_tests": {
+        "exit_code": 1,
+        "source_unchanged": true
+      },
+      "contracts": {
+        "exit_code": 0,
+        "source_unchanged": true
+      }
+    },
+    "property_cases": 131,
+    "adversarial": {
+      "passed": null,
+      "seed": null,
+      "attacks": []
+    }
+  },
+  "scope": "Actual GitLab Duo slug repair rejected by independent owner-controlled Docker CI. The incident regression passed after the patch, but existing tests and independent function properties did not. No merge or deployment.",
+  "cloud": {
+    "status": "not_deployed"
+  },
+  "agent_session": {
+    "id": 10074880,
+    "status": "finished",
+    "url": "https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/automate/agent-sessions/10074880"
+  },
+  "independent_ci": {
+    "project_id": 87894424,
+    "pipeline_id": 2991000531,
+    "job_id": 17478686352,
+    "status": "failed",
+    "trusted_source_sha": "3354d33e7d45fa3e20c6dbc4c4e8d626fcf615ff"
+  },
+  "isolated_counterexamples": [
+    {
+      "input": [
+        "Hello World",
+        6
+      ],
+      "expected": "hello",
+      "actual": "hello",
+      "passed": true
+    },
+    {
+      "input": [
+        " Hello World",
+        5
+      ],
+      "expected": "hello",
+      "actual": "hell",
+      "passed": false
+    }
+  ],
+  "counterexample_backend": "docker"
+}
