@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "checked_at": "2026-10-26T04:14:36.964181+00:00",
+  "origin": "https://checkout-release-recovery-16890129443.us-central1.run.app",
+  "passed": true,
+  "checks": [
+    {
+      "name": "Visitor form is published",
+      "passed": true
+    },
+    {
+      "name": "Visitor script is served",
+      "passed": true
+    },
+    {
+      "name": "Production release controls disabled",
+      "passed": true
+    },
+    {
+      "name": "No public release token",
+      "passed": true
+    },
+    {
+      "name": "checkout HTTP calculation 1",
+      "passed": true
+    },
+    {
+      "name": "checkout HTTP calculation 2",
+      "passed": true
+    },
+    {
+      "name": "checkout HTTP calculation 3",
+      "passed": true
+    },
+    {
+      "name": "checkout HTTP calculation 4",
+      "passed": true
+    },
+    {
+      "name": "refund HTTP calculation 1",
+      "passed": true
+    },
+    {
+      "name": "refund HTTP calculation 2",
+      "passed": true
+    },
+    {
+      "name": "refund HTTP calculation 3",
+      "passed": true
+    },
+    {
+      "name": "refund HTTP calculation 4",
+      "passed": true
+    },
+    {
+      "name": "Connected timeline",
+      "passed": true
+    },
+    {
+      "name": "Counterexample evidence",
+      "passed": true
+    }
+  ],
+  "scope": "Fresh read-only HTTP checks of the published visitor demo. No Duo execution, GitLab changes or deployment is performed."
+}

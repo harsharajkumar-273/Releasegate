@@ -114,7 +114,8 @@ and trial counts when comparing results. The adversarial seeds are 0 through 29.
   measured agent success rate and not a general proof of correctness. A wrong reference oracle is a wrong gate.
 - The live checkout evidence uses `incident/discount-tax` and issue #2. A second
   refund flow and branch-scoped validator are prepared (docs/refund-demo.md), but
-  no live refund repair is claimed. Both flows use the trusted fixed issue #2. Two Duo repair MRs demonstrate the same checkout incident. The additional targets
+  a real refund repair now exists in MR !5, independently verified in pipeline
+  2987875668 (132 cases and nine adversarial groups). Both flows use the trusted fixed issue #2. Two Duo repair MRs demonstrate the same checkout incident. Refund has a separate live Duo repair (MR !5); string and list targets
   demonstrate the verifier locally, not additional live Duo repairs.
 - The static scan is a policy (a repair has no reason to contain the incident's
   answers), so it can reject unusual but correct code.

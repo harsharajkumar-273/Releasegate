@@ -162,7 +162,8 @@ tokens in memory, and refuses credential-bearing redirects. See the deployment
 runbook before explicitly applying any resource changes.
 
 The new operator-run incident bridge is documented in docs/connected-recovery.md.
-It is locally tested; a fresh connected live run is pending. It stops at human
+It completed a real connected checkout run on October 21 and current-policy
+independent revalidation on October 25. It stops at human
 review and never merges or deploys a repair. Before submission, also complete
 the default-branch and MIT-detection steps in docs/submission-readiness.md.
 
@@ -170,7 +171,9 @@ the default-branch and MIT-detection steps in docs/submission-readiness.md.
 
 [Refund workflow instructions](docs/refund-demo.md) prepare a separate seeded
 refund defect, canary capture, restricted Duo flow and independent CI validation.
-This is locally implemented and tested; the live refund Duo run remains pending.
+The live refund Duo run completed on October 25: [draft MR !5](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/merge_requests/5)
+passed independent CI with 132 pricing cases and all nine adversarial groups.
+See [the public refund evidence](evidence/refund-repair.json).
 The control room's **Incident proof** timeline labels historical evidence and
 pending steps, and the trust panel shows executed counterexamples for plausible
 patches. Neither panel claims autonomous cloud rollback or automatic merging.
@@ -183,10 +186,10 @@ same-origin HTTP request. An independent BigInt browser oracle checks the result
 a clearly labeled browser demonstration illustrates the wrong rounding policy.
 Visitors can download their calculation results. This performs no GitLab writes,
 agent runs, approvals, merges or deployments, and works with demo mutations disabled.
-The interface is prepared locally; publish the reviewed build before sharing it
-as part of the Cloud Run demo.
+The interface is live on [Cloud Run](https://checkout-release-recovery-16890129443.us-central1.run.app/#challenge).
+All 14 post-promotion HTTP checks passed; see [public verification](evidence/public-demo-verification.json).
 
 For the remaining owner-run publication, revalidation and cloud promotion steps,
-see [Finish publishing](docs/finish-now.md). The October 25 cloud audit confirms
-the new visitor experience still needs deployment; local features are not
-a claim that the public service has been updated.
+see [Finish publishing](docs/finish-now.md). The initial October 25 cloud audit found the old image. The reviewed product
+was subsequently deployed as checkout-release-recovery-00003-ben and verified.
+[Release provenance](evidence/public-release.json) records its immutable image and source commit.
