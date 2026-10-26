@@ -1,6 +1,17 @@
 # Second incident: refund rounding
 
-Prepared locally; no live refund Duo run is claimed yet. This is a second defect,
+Completed October 25 (America/Chicago): real Duo session 10029873 produced
+[draft MR !5](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/merge_requests/5)
+at 0cdb074f. Private independent pipeline 2987875668 passed the differential gate,
+132 pricing cases and all nine adversarial groups. Public proof: evidence/refund-repair.json.
+The initial canary observed 25 failures across 44 real LOCAL HTTP checks. This was
+a seeded isolated service, not a production outage. The flow was registered and
+enabled as catalog item 1019762, project consumer 13160478, with a Mention trigger.
+For this run, the operator started the enabled catalog flow through GitLab's API
+with its fixed source branch. Neither repair MR was merged or deployed.
+
+The following instructions are retained for reproduction; do not blindly rerun
+branch creation or create another agent session for an already captured event. This is a second defect,
 not a second replay of the checkout defect. A $100 payment with one of three days
 used must refund 6667 cents. The seeded implementation truncates to 6666.
 
@@ -35,7 +46,7 @@ In GitLab AI → Flows, create **Refund Release Recovery** using the complete co
 of `.gitlab/duo/flows/refund-recovery.yaml`. Enable it for Showcase with a Mention
 trigger. Copy its actual service-account username (without @). Do not reuse the
 Checkout Release Recovery account: that flow targets the other incident branch.
-The YAML is prepared, not platform-validated; check that GitLab accepts it and
+GitLab accepted this YAML during the completed registration; for later edits, check that
 that the saved version matches the file. The investigator reads fixed issue #2.
 
 ## 4. Capture a real local HTTP failure

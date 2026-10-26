@@ -1,52 +1,73 @@
-# Draft submission — update before submitting
+# Submission draft — replace the video placeholder before submitting
 
 Name: Checkout Release Recovery
 Path: A, Start Fresh
 Autonomy: Supervised
 
-## Problem and audience
-Small SaaS teams can pass unit tests and health checks while shipping an
-incorrect checkout charge. A missing interaction between discount and tax is a
-concrete example. Developers need an agent that repairs the failure with evidence
-rather than a confident explanation alone.
+## What it does
 
-## Working implementation
-GitLab Duo investigates the dedicated incident branch, adds a regression test,
-records it failing, fixes checkout arithmetic, pushes a separate branch, and
-opens a draft repair MR. Independent Docker validation, also executed in a
-separate owner-only private GitLab CI project, uses fresh read-only
-checkouts, checks fail-before/pass-after, preserves existing tests, and evaluates
-131 pricing cases using a separate oracle. Source fingerprints and Git SHAs bind
-the report to the published candidate. A responsive control room displays the
-MR, pipeline, gates, downloadable evidence and a local human review receipt.
+A green pipeline can still ship the wrong business result. Checkout Release
+Recovery detects semantic failures, asks GitLab Duo to propose a narrowly scoped
+repair, and independently challenges that repair before a human reviews it.
 
-## Evidence links
-Repository branch: https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/tree/main
-Repair MR: https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/merge_requests/2
-Passing repair pipeline: https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/pipelines/2970725189
-Video: TODO — actual public YouTube video under 3 minutes.
-Cloud deployment: https://checkout-release-recovery-16890129443.us-central1.run.app
-Public HTTP verification passed on October 21, 2026: all three checkout contracts,
-dashboard/assets/evidence served, release/review/verification mutations refused.
+For small SaaS teams, the problem is concrete: applying discount and tax to the
+same subtotal charges $90 instead of $88 on a $100 order with 20% off and 10% tax.
+A second example under-refunds a customer by truncating a fractional cent.
+
+## What we built with GitLab
+
+Two custom Duo flows investigate dedicated incident branches, add regressions,
+fix the relevant function and publish draft MRs. Repair agents are instructed to
+stop after two failed attempts and never merge or deploy. An independent owner-only
+CI project checks the actual MR base/head in fresh read-only Docker stages,
+preserves existing tests and contracts, and binds evidence to source fingerprints
+and Git SHAs. Its target policy comes from the trusted project, not the repair.
+
+Fail-before/pass-after is necessary but insufficient. The adversarial verifier
+adds rounding boundaries, fresh random cases, neighboring inputs, mathematical
+relations and a static scan for known-answer shortcuts or environment probing.
+The reusable engine supports protected JSON target configurations; money,
+strings and lists are demonstrated. These experiments are not an agent benchmark.
+
+The Cloud Run control room shows the dated evidence and human decision boundary.
+Judges can enter their own checkout/refund values, run fresh HTTP checks, compare
+expected and actual amounts, expose a deliberately wrong rounding policy, and
+download their test results without signing in. This interaction invokes the
+running calculators; it does not trigger an agent or mutate a release.
+
+## Demonstrated results
+
+- Checkout Duo MR !2 passed private CI pipeline 2987758148: regression fails on
+  the defective baseline, passes on the repair, existing tests remain intact,
+  131 pricing cases and nine adversarial groups pass.
+- Refund Duo MR !5 passed private CI pipeline 2987875668: a separate local HTTP
+  canary incident led to a real agent repair; 132 pricing cases and all nine
+  adversarial groups passed independent validation.
+- The product image was built from main commit d512bf0, verified as a zero-traffic
+  candidate, then promoted by an operator under user approval. All 14 public HTTP
+  release checks passed afterward. A previous private cloud drill demonstrated
+  a real named-revision rollback, operated separately from the agent flows.
+- 160 local tests passed. Production mutation controls are disabled.
+
+## Links
+
+Public demo: https://checkout-release-recovery-16890129443.us-central1.run.app/#challenge
+Repository: https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase
+Checkout repair: https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/merge_requests/2
+Refund repair: https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/merge_requests/5
+Video: TODO — actual public YouTube video under three minutes.
+
+Public evidence files: evidence/published-repair.json, evidence/refund-repair.json,
+evidence/public-release.json and evidence/public-demo-verification.json. Private
+CI jobs are owner-only; the public snapshots expose their relevant results.
 
 ## Honest limits
-The local simulation does not itself invoke Duo, deploy, or route cloud traffic.
-Two Duo repair MRs demonstrate the same seeded checkout incident; no broad success-rate claim is made.
-The independent private-project CI job passes; required merge-check enforcement
-in Showcase is pending administrator configuration (the account receives HTTP 403).
-Human review does not automatically merge or promote. No carbon-reduction claim.
 
-## Finish before submission
-- Record and review the actual demo video.
-- Product MR !3 published the app and MIT license on main on October 24. Publish and verify subsequent feature changes before freezing the submission.
-- Recheck the public Cloud Run URL before submission; retain the deployment source and verification report.
-- Confirm the final saved AI Catalog flow version matches the repo definition.
-- Freeze the submitted revision and preserve evidence; keep continued work separate.
-
-The operator bridge completed a connected run on October 21: captured cloud
-incident -> Duo MR !2 (`49e9e9f`) -> private CI pipeline 2970745769 -> human review.
-See evidence/connected-recovery.json. That historical run predates adversarial checks. Fresh independent pipeline
-2987758148 revalidated MR !2 on October 25 with all nine adversarial groups passing;
-see evidence/published-repair.json. The cloud rollback was
-operator-driven, and the reusable verifier's other targets are local experiments.
-See docs/connected-recovery.md for owner-run steps.
+These are two seeded defect demonstrations, not a general success-rate claim.
+The string/list examples are local controlled experiments. A wrong reference
+oracle can produce a wrong verdict; finite testing does not prove correctness.
+Prompt limits are not permission enforcement. Independent execution restricts
+candidate containers, but a required remote merge gate remains unconfigured due
+to project permissions. Neither agent repair MR was merged or deployed. The cloud
+rollback and product deployment were operator actions, not autonomous Duo recovery.
+No sustainability claim or carbon estimate is made.

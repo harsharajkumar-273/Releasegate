@@ -6,9 +6,9 @@ Start with [the owner finish guide](finish-now.md) for publication and cloud com
 
 ## 1. Source publication
 
-Product MR !3 was merged on October 24, publishing the application and MIT license
-on main. Later generalisation and verification fixes need their own reviewed
-publication; a local feature branch is not automatically on the submission branch.
+Product MR !3 published the initial application and MIT license. Product MR !4
+subsequently published the complete visitor experience and updated verifier on
+main at d512bf0. The reviewed product is deployed and all 14 public checks pass.
 Do not retarget repair MRs !1 or !2 away from incident/discount-tax.
 
 The connected run produced MR !2 at 49e9e9f and independent validator pipeline
@@ -22,6 +22,11 @@ No automatic merge, repair deployment, universal repair capability, or general
 agent success rate is claimed. Required merge enforcement still needs a Maintainer.
 Run the complete unit suite before submission; report its actual result rather
 than a fixed historical test count.
+
+Refund MR !5 now provides a second real agent example with independent pipeline
+2987875668, 132 pricing cases and nine passing adversarial groups. Its public
+snapshot is evidence/refund-repair.json. Do not present the controlled patch
+comparison experiments as live agent outputs.
 
 ## 2. Demo video script (OWNER: record, upload public to YouTube, under 3:00)
 
@@ -41,10 +46,11 @@ Duo, so the run cannot stall.
 ## 3. Submission checklist
 
 - [x] Product MR !3 merged; application and MIT published on main
-- [ ] Subsequent feature changes published and final default branch verified (OWNER)
+- [x] Product MR !4 merged; visitor experience publicly deployed and verified
 - [ ] Public YouTube video under 3 minutes; link replaces TODO in docs/submission.md (OWNER)
-- [ ] AI Catalog saved flow version matches `.gitlab/duo/flows/recovery.yaml` (OWNER, platform UI)
-- [ ] Re-run `python3 -m scripts.verify_live https://checkout-release-recovery-16890129443.us-central1.run.app` on submission day
+- [x] Refund catalog flow matches the repository; checkout clarification synchronized separately
+- [x] All 14 post-promotion public checks passed with scripts/verify_public_demo.py
+- [ ] Recheck the public demo on submission day
 - [ ] Required merge check enabled in Showcase (OWNER/Maintainer) or stated as pending
 - [x] Connected cloud incident -> Duo MR !2 -> independent CI run captured (October 21)
 - [x] MR !2 revalidated with the current adversarial policy (pipeline 2987758148)
