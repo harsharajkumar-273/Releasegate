@@ -4,6 +4,8 @@ Name: Checkout Release Recovery
 Path: A, Start Fresh
 Autonomy: Supervised
 
+Tagline: Green CI can hide a wrong price. Challenge the repair before trusting it.
+
 ## What it does
 
 A green pipeline can still ship the wrong business result. Checkout Release
@@ -35,6 +37,16 @@ expected and actual amounts, expose a deliberately wrong rounding policy, and
 download their test results without signing in. This interaction invokes the
 running calculators; it does not trigger an agent or mutate a release.
 
+## Why this approach matters
+
+The key failure mode is a repair that satisfies the reported example but remains
+wrong elsewhere. In a controlled rounding experiment, a plausible patch returns
+8800 for the original checkout incident, yet returns 0 instead of 1 for a
+one-cent subtotal with a 50% discount. The independent verifier rejects it.
+This is a reproducible counterexample, not an additional agent run or a claimed
+reliability rate. Judges can explore the same rounding boundary in the public
+challenge and inspect evidence/rejection-demo.json.
+
 ## Demonstrated results
 
 - Checkout Duo MR !2 passed private CI pipeline 2987758148: regression fails on
@@ -52,6 +64,7 @@ running calculators; it does not trigger an agent or mutate a release.
 ## Links
 
 Public demo: https://checkout-release-recovery-16890129443.us-central1.run.app/#challenge
+Judge walkthrough: docs/judge-guide.md (linked from the repository README)
 Repository: https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase
 Checkout repair: https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/merge_requests/2
 Refund repair: https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/merge_requests/5
