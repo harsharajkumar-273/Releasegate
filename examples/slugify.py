@@ -1,7 +1,7 @@
-"""URL slug generator: lowercase ASCII words joined by single hyphens, truncated to max_len."""
+"""Seeded defect: truncation can leave a trailing hyphen."""
 import re
 
 
-def slugify(title: str, max_len: int) -> str:
+def slugify(title, max_len):
     slug = re.sub(r'[^a-z0-9]+', '-', title.lower()).strip('-')
-    return slug[:max_len].rstrip('-')
+    return slug[:max_len]
