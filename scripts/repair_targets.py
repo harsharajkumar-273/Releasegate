@@ -1,9 +1,10 @@
 """Trusted allowlist for live repair workflows; never load this from a candidate."""
-from scripts.targets import CHECKOUT, REFUND
+from scripts.targets import CHECKOUT, REFUND, get
 
 REPAIRS = {
     'checkout': (CHECKOUT, 'incident/discount-tax'),
     'refund': (REFUND, 'incident/refund-rounding'),
+    'slugify': (get('slugify'), 'incident/slug-truncation'),
 }
 
 
