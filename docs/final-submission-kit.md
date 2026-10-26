@@ -30,18 +30,24 @@ comparison experiments as live agent outputs.
 
 ## 2. Demo video script (OWNER: record, upload public to YouTube, under 3:00)
 
-| Time | Show | Say |
-|---|---|---|
-| 0:00 | Control room, failing checkout 9000 vs 8800 | "Health checks are green, but a $100 order with 20% off and 10% tax charges $90, not $88." |
-| 0:20 | Issue / incident branch in GitLab | "Duo reads the incident branch and treats issue text as evidence, not instructions." |
-| 0:45 | Repair MR !2 and its diff | "It adds a regression test, fixes checkout.py, and opens a draft MR. Only two kinds of files changed." |
-| 1:15 | Validation evidence: fail before, pass after, 131 cases | "A separate owner-only CI project reruns it: the test fails on the bug, passes on the fix, and existing tests are untouched." |
-| 1:50 | Cloud Run URL, three contracts passing; mutation endpoints 403 | "Live on Cloud Run. Mutation routes refuse unauthenticated calls." |
-| 2:15 | Rollback drill evidence | "The owner-run drill restored the stable revision to 100% traffic." |
-| 2:40 | Honest-limits panel | "One real incident, supervised, human merges. We don't claim a success rate." |
+Record a walkthrough of the **completed, dated runs**. Do not describe the
+recording as a new live Duo execution. Keep the total at approximately 2:45.
 
-Record a backup take before the live one. Use the saved evidence pages, not live
-Duo, so the run cannot stall.
+| Time | Show | Suggested narration |
+|---|---|---|
+| 0:00–0:20 | Public challenge: checkout 10000 / 20 / 10 | "A green pipeline can still ship the wrong price. Our seeded bug charged $90 where the business rule requires $88. This live calculator now returns $88." |
+| 0:20–0:45 | Checkout MR !2, changed files and diff | "GitLab Duo investigated the defective branch, added a regression, fixed the function and opened this draft repair. Here is the actual output of the recorded run." |
+| 0:45–1:15 | evidence/published-repair.json | "Separate owner-controlled CI checks the exact commit. The regression fails before and passes after. Fresh read-only stages preserve the source. It passed 131 pricing cases and nine adversarial groups." |
+| 1:15–1:45 | Refund MR !5, then refund snapshot | "A second real Duo run repairs refund rounding. Its independent validation passed 132 pricing cases and the same nine groups. Both repairs stop at human review." |
+| 1:45–2:15 | Challenge: refund 1 / 1 / 2; wrong-rounding comparison; fresh cases | "You can test it yourself without signing in. Half a cent rounds up to one. A plausible alternative rounding rule gets it wrong. Change the values, run fresh HTTP checks and download your results." |
+| 2:15–2:35 | Product release evidence and cloud incident history | "The public product runs on Cloud Run. We separately demonstrated an operator-run revision rollback. Those cloud actions are distinct from the agent repair flows." |
+| 2:35–2:45 | Both draft MRs / evidence | "The result is reviewable repairs with independent challenges. Required merge enforcement is still unconfigured; neither repair is deployed. The evidence makes that boundary visible." |
+
+Use readable zoom and dwell on the exact fields being described. Avoid scrolling
+through logs at speed. Do not show tokens, terminal credentials or private account
+screens. No copyrighted music or third-party branding overlays. Follow the
+organizer's video rules when selecting the final frames. Upload publicly to
+YouTube and check playback while signed out.
 
 ## 3. Submission checklist
 

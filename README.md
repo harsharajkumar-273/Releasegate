@@ -7,6 +7,22 @@ The defect: a $100 subtotal, 20% discount and 10% tax produces a $90 charge when
 the discount and tax are incorrectly applied to the same subtotal. The intended
 charge is $88. Health checks and the basic standard/tax-exempt checks miss it.
 
+## Judges: start here
+
+**[Try the public demo — no sign-in](https://checkout-release-recovery-16890129443.us-central1.run.app/#challenge)** · **[Two-minute evaluation guide](docs/judge-guide.md)**
+
+Enter your own values, compare live HTTP results with an independent browser
+calculation, and download the results. The visitor challenge does not invoke Duo.
+
+| Real Duo repair | Public project CI | Independent validation snapshot |
+|---|---|---|
+| [Checkout MR !2](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/merge_requests/2), `49e9e9f` | [Passed](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/pipelines/2970725189) | [131 pricing cases + nine adversarial groups](evidence/published-repair.json) |
+| [Refund MR !5](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/merge_requests/5), `0cdb074f` | [Passed](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/43176085/showcase/-/pipelines/2987870821) | [132 pricing cases + nine adversarial groups](evidence/refund-repair.json) |
+
+Both repairs remain draft MRs for human review. Independent jobs run in a private
+owner-controlled project; their dated public JSON snapshots are provided above.
+Private CI passing does not enforce a required merge check in Showcase.
+
 ## Verified real agent work
 
 - Source defect: `incident/discount-tax`, commit `8d3f9f2`.
@@ -39,7 +55,8 @@ python3 -m scripts.build_trust_report   # refresh evidence/trust-report.json
 ```
 
 The engine is not tied to one function. A target is a JSON config plus a trusted reference
-implementation, so the same gate, adversarial verifier and canary protect any pure function:
+implementation. The gate, adversarial verifier and canary can be configured for
+additional pure functions when their domain and trusted oracle are supplied:
 
 ```sh
 python3 -m scripts.trust list
@@ -139,18 +156,19 @@ docker run --rm -p 8081:8080 checkout-release-recovery
 The production image excludes fixtures and repair scripts, refuses enabling demo
 releases, serves the safe checkout API and the read-only evidence snapshot.
 Local SQLite state is bounded and restart-persistent; it is not cloud storage.
-See deployment/README.md for the next cloud stage.
+See deployment/README.md for cloud deployment instructions.
 
 ## Scope and submission
 
-Working now: Duo investigation/repair MR, GitLab CI, independent local container
-validation, local evidence/review UI, fixture simulation, production packaging.
-Public Cloud Run deployment: https://checkout-release-recovery-16890129443.us-central1.run.app
-Three live checkout contracts and disabled mutation endpoints were independently
-checked on October 21, 2026; see evidence/cloud-public-verification.json.
+Working now: two real Duo repair MRs, public GitLab CI, independent Docker
+validation in a separate private CI project, reviewable evidence, a public
+visitor challenge, and a verified Cloud Run product deployment. All 14
+post-promotion HTTP checks passed; see
+[evidence/public-demo-verification.json](evidence/public-demo-verification.json).
 
-Not yet claimed: cloud rollback, automatic issue-triggered cloud loop,
-protected remote validation enforcement, broad agent success-rate measurements.
+A separate operator-run cloud drill restored a named stable revision. Neither
+agent repair MR was merged or deployed. Automatic production recovery, required
+remote merge enforcement and a general agent success rate are not claimed.
 
 See docs/demo-script.md and docs/submission.md for a grounded demo and draft
 submission. MIT license. All checkout transactions are synthetic.
@@ -164,8 +182,8 @@ runbook before explicitly applying any resource changes.
 The new operator-run incident bridge is documented in docs/connected-recovery.md.
 It completed a real connected checkout run on October 21 and current-policy
 independent revalidation on October 25. It stops at human
-review and never merges or deploys a repair. Before submission, also complete
-the default-branch and MIT-detection steps in docs/submission-readiness.md.
+review and never merges or deploys a repair. The public default branch is main and GitLab detects the MIT license. See
+docs/submission-readiness.md for the remaining video and submission steps.
 
 ## Second incident and connected evidence
 
@@ -189,7 +207,7 @@ agent runs, approvals, merges or deployments, and works with demo mutations disa
 The interface is live on [Cloud Run](https://checkout-release-recovery-16890129443.us-central1.run.app/#challenge).
 All 14 post-promotion HTTP checks passed; see [public verification](evidence/public-demo-verification.json).
 
-For the remaining owner-run publication, revalidation and cloud promotion steps,
+For completed publication history and operator reproduction instructions,
 see [Finish publishing](docs/finish-now.md). The initial October 25 cloud audit found the old image. The reviewed product
 was subsequently deployed as checkout-release-recovery-00003-ben and verified.
 [Release provenance](evidence/public-release.json) records its immutable image and source commit.
