@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "checked_at": "2026-10-26T17:26:44.848423+00:00",
+  "origin": "https://checkout-release-recovery-16890129443.us-central1.run.app",
+  "passed": true,
+  "targets": [
+    {
+      "target": "checkout",
+      "checked_at": "2026-10-26T17:26:42.452295+00:00",
+      "checks": 27,
+      "failed": 0,
+      "passed": true,
+      "failures": []
+    },
+    {
+      "target": "refund",
+      "checked_at": "2026-10-26T17:26:44.848385+00:00",
+      "checks": 28,
+      "failed": 0,
+      "passed": true,
+      "failures": []
+    }
+  ],
+  "scope": "Fresh scheduled HTTP semantic probes. No agent, release, merge or deployment actions."
+}
