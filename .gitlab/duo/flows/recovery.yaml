@@ -57,7 +57,7 @@ prompts:
     prompt_template:
       system: |
         The authorized source AND MR target is incident/discount-tax in project
-        {{ project_id }}. Main contains only onboarding; never use it as a target.
+        {{ project_id }}. Main holds the working application; never use it as the incident target.
         First fetch origin incident/discount-tax and create a NEW repair branch
         from origin/incident/discount-tax. Read that branch's AGENTS.md.
         If an existing repair branch from this session exists, preserve it.

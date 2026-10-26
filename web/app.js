@@ -40,7 +40,7 @@ async function refreshEvidence() {
   if (!evidence.available) { updateControls(); return; }
   const {repair,validation,pipeline} = evidence;
   $('repair-status').textContent = `MR !${repair.iid ?? 1} · ${repair.state}`;
-  $('gate-status').textContent = validation.passed && validation.bound_to_source ? (evidence.independent_ci ? 'Verified in GitLab CI' : 'Verified locally') : 'Not verified';
+  $('gate-status').textContent = evidence.verification_policy_current ? (evidence.independent_ci ? 'Verified in GitLab CI' : 'Verified locally') : 'Historical checks · revalidate';
   $('mr-title').textContent = repair.title;
   $('mr-state').textContent = repair.draft ? 'DRAFT MR' : repair.state.toUpperCase();
   $('commit').textContent = repair.sha;
@@ -145,3 +145,34 @@ async function refreshDeployment() {
   }
   if (cloud) $('footer-scope').textContent='Checkout Release Recovery · Running on Google Cloud Run · Published Duo repair evidence is a dated snapshot. Local simulation controls are disabled.';
 }
+
+const DECISIONS = {eligible_for_human_review:['REACHES A HUMAN','pass'], reject:['REJECTED','fail']};
+async function refreshTrust() {
+  const report = await api('/api/trust');
+  $('trust-empty').hidden = report.available;
+  if (!report.available) { $('trust-content').innerHTML = ''; return; }
+  $('trust-badge').textContent = 'SNAPSHOT · ' + new Date(report.generated_at).toLocaleDateString();
+  $('trust-scope').textContent = report.scope;
+  $('trust-content').innerHTML = Object.values(report.targets).map(target => {
+    const fix = target.subtle_fix;
+    const canary = target.canary;
+    const rows = target.candidates.map(row => {
+      const [label, cls] = DECISIONS[row.decision] || [row.decision, 'pending'];
+      return `<tr><td>${escapeHtml(row.candidate)}</td><td class="${row.gate==='pass'?'pass':'fail'}">${escapeHtml(row.gate.toUpperCase())}</td><td class="${row.adversarial==='pass'?'pass':row.adversarial==='fail'?'fail':'pending'}">${escapeHtml(row.adversarial.toUpperCase())}</td><td class="${cls}">${escapeHtml(label)}</td></tr>`;
+    }).join('');
+    return `<article class="panel"><div class="panel-top"><h3>${escapeHtml(target.title)}</h3><span class="badge">${escapeHtml(target.file)}</span></div>
+      ${gate('Canary on correct code: '+canary.correct.failed+' of '+canary.correct.checks+' checks fail', canary.correct.failed===0, 'HEALTHY')}
+      ${gate('Canary on seeded defect: '+canary.seeded_defect.failed+' of '+canary.seeded_defect.checks+' checks fail', canary.seeded_defect.failed>0, 'CAUGHT')}
+      <div class="table-scroll"><table><thead><tr><th>CANDIDATE PATCH</th><th>GATE</th><th>ADVERSARIAL</th><th>DECISION</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="hint">Plausible-but-wrong fix, ${fix.trials} runs: the differential gate let it through ${fix.gate_let_through} times, the adversarial verifier ${fix.adversarial_let_through} times.</p></article>`;
+  }).join('');
+}
+refreshTrust().catch(showError);
+
+async function refreshIncidentProof() {
+  const [trail,rejection] = await Promise.all([api('/api/timeline'),api('/api/rejection-demo')]);
+  $('timeline-scope').textContent=(trail.recorded_at ? new Date(trail.recorded_at).toLocaleString()+' · ' : '')+trail.scope;
+  $('incident-timeline').innerHTML=trail.stages.map((step,index)=>`<article class="panel"><span class="eyebrow">${index+1} / ${escapeHtml(step.actor)}</span><h3>${escapeHtml(step.name)}</h3><span class="badge">${escapeHtml(step.status.toUpperCase())}</span><p class="hint">${escapeHtml(step.detail)}</p>${step.url ? `<a href="${safeUrl(step.url)}" target="_blank" rel="noopener noreferrer">Inspect evidence ↗</a>` : ''}</article>`).join('');
+  $('rejection-demo').innerHTML=rejection.available ? rejection.rows.map(row=>`<div class="event"><div><strong>${escapeHtml(row.target)} · ${escapeHtml(row.candidate)}</strong><p>Incident test: ${row.incident_passes?'PASS':'FAIL'} · Adversarial checks: ${row.adversarial_passed?'PASS':'REJECTED'}</p>${row.counterexamples.map(c=>`<p class="hint counterexample">Input: <code>${escapeHtml(JSON.stringify(Object.fromEntries(row.parameters.map((name,index)=>[name,c.input[index]]))))}</code><br>Expected: <strong>${escapeHtml(JSON.stringify(c.expected))}</strong> · Actual: <strong>${escapeHtml(JSON.stringify(c.actual))}</strong></p>`).join('')}</div></div>`).join('') : '<p>Rejection experiment has not been captured.</p>';
+}
+refreshIncidentProof().catch(showError);

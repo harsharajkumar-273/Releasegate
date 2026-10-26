@@ -31,12 +31,22 @@ class Evidence:
         if not isinstance(data, dict) or data.get('schema_version') != 1:
             raise EvidenceError('Unsupported evidence format')
         fingerprint = hashlib.sha256(raw).hexdigest()
+        if data.get('verification_pending') is True:
+            return {**data, 'available': False, 'fingerprint': fingerprint,
+                    'reason': data.get('scope', 'Verification is pending'), 'review': None}
         review = None
         if self.review_db and self.review_db.exists():
             with closing(sqlite3.connect(self.review_db)) as db, db:
                 row = db.execute('SELECT payload FROM reviews WHERE fingerprint=?', (fingerprint,)).fetchone()
                 review = json.loads(row[0]) if row else None
-        return {**data, 'available': True, 'fingerprint': fingerprint, 'review': review}
+        validation=data.get('validation') or {}
+        policy_current=(validation.get('passed') is True
+                        and validation.get('bound_to_source') is True
+                        and validation.get('backend')=='docker'
+                        and (validation.get('adversarial') or {}).get('passed') is True)
+        return {**data, 'available': True, 'fingerprint': fingerprint, 'review': review,
+                'verification_policy_current':policy_current,
+                'ready_for_review':data.get('ready_for_review') is True and policy_current}
 
     def record_review(self, fingerprint, decision):
         if decision not in ('approved', 'rejected'):

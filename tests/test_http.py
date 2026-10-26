@@ -15,6 +15,41 @@ class HTTPTests(unittest.TestCase):
         self.thread.start()
         self.addCleanup(self.stop)
 
+    def test_refund_calculation_and_domain_validation(self):
+        status,payload=self.request('POST','/api/refund',{'paid_cents':10000,'days_used':1,'days_total':3})
+        self.assertEqual(status,200)
+        self.assertEqual(payload['refund_cents'],6667)
+        status,_=self.request('POST','/api/refund',{'paid_cents':10000,'days_used':4,'days_total':3})
+        self.assertEqual(status,400)
+
+    def test_read_only_evidence_views(self):
+        for endpoint in ('/api/timeline','/api/rejection-demo'):
+            status,payload=self.request('GET',endpoint)
+            self.assertEqual(status,200)
+            self.assertEqual(payload['schema_version'],1)
+
+    def test_challenge_is_available_without_release_authorization(self):
+        self.server.demo_enabled=False
+        before=self.server.controller.snapshot()
+        for path,inputs,key,expected in (
+            ('/api/checkout',{'subtotal_cents':1,'discount_percent':50,'tax_percent':0},'charged_cents',1),
+            ('/api/refund',{'paid_cents':1,'days_used':1,'days_total':2},'refund_cents',1)):
+            status,payload=self.request('POST',path,inputs,{'X-Release-Token':''})
+            self.assertEqual(status,200)
+            self.assertEqual(payload[key],expected)
+        self.assertEqual(self.server.controller.snapshot(),before)
+        self.assertEqual(self.server.verification.snapshot()['status'],'idle')
+
+    def test_challenge_script_has_strict_security_headers(self):
+        connection=HTTPConnection('127.0.0.1',self.server.server_port,timeout=3)
+        connection.request('GET','/challenge.js')
+        response=connection.getresponse()
+        self.assertEqual(response.status,200)
+        self.assertIn('application/javascript',response.getheader('Content-Type'))
+        self.assertIn("script-src 'self'",response.getheader('Content-Security-Policy'))
+        self.assertIn(b'ChallengeMath',response.read())
+        connection.close()
+
     def stop(self):
         self.server.shutdown()
         self.server.server_close()
@@ -80,7 +115,7 @@ class HTTPTests(unittest.TestCase):
         from app.evidence import Evidence
         with tempfile.TemporaryDirectory() as directory:
             path=Path(directory)/'evidence.json'
-            path.write_text(json.dumps({'schema_version':1,'ready_for_review':True,'repair':{'sha':'a'*40}}))
+            path.write_text(json.dumps({'schema_version':1,'ready_for_review':True,'repair':{'sha':'a'*40},'validation':{'passed':True,'bound_to_source':True,'backend':'docker','adversarial':{'passed':True}}}))
             self.server.evidence=Evidence(path,Path(directory)/'reviews.db')
             status,evidence=self.request('GET','/api/evidence')
             self.assertEqual(status,200)

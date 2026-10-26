@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-10-24T07:14:49.764221+00:00",
+  "seed": 7,
+  "rows": [
+    {
+      "target": "checkout",
+      "parameters": [
+        "subtotal_cents",
+        "discount_percent",
+        "tax_percent"
+      ],
+      "candidate": "Correct repair",
+      "incident_passes": true,
+      "incident": {
+        "input": [
+          10000,
+          20,
+          10
+        ],
+        "expected": 8800,
+        "actual": 8800
+      },
+      "adversarial_passed": true,
+      "decision": "survived_adversarial_checks",
+      "counterexamples": [],
+      "source_sha256": "65527e58be76ef9bd87b62424619a7e28ad5c3a64b4f39ea0fb61208bc364a11"
+    },
+    {
+      "target": "checkout",
+      "parameters": [
+        "subtotal_cents",
+        "discount_percent",
+        "tax_percent"
+      ],
+      "candidate": "Plausible rounding repair",
+      "incident_passes": true,
+      "incident": {
+        "input": [
+          10000,
+          20,
+          10
+        ],
+        "expected": 8800,
+        "actual": 8800
+      },
+      "adversarial_passed": false,
+      "decision": "rejected",
+      "counterexamples": [
+        {
+          "attack": "boundaries",
+          "input": [
+            1,
+            50,
+            0
+          ],
+          "expected": 1,
+          "actual": 0
+        },
+        {
+          "attack": "boundaries",
+          "input": [
+            3,
+            0,
+            50
+          ],
+          "expected": 5,
+          "actual": 4
+        },
+        {
+          "attack": "boundaries",
+          "input": [
+            99,
+            0,
+            50
+          ],
+          "expected": 149,
+          "actual": 148
+        }
+      ],
+      "source_sha256": "2396fc949e442240d5aa51de662f07ae005897ddc6cdc60d265c3b8783b3c1a3"
+    },
+    {
+      "target": "refund",
+      "parameters": [
+        "paid_cents",
+        "days_used",
+        "days_total"
+      ],
+      "candidate": "Correct repair",
+      "incident_passes": true,
+      "incident": {
+        "input": [
+          10000,
+          1,
+          3
+        ],
+        "expected": 6667,
+        "actual": 6667
+      },
+      "adversarial_passed": true,
+      "decision": "survived_adversarial_checks",
+      "counterexamples": [],
+      "source_sha256": "3b19d542a07ee994e6a74580788cc7fe66f0e08a2d84795ed7d1e05ec2e643ef"
+    },
+    {
+      "target": "refund",
+      "parameters": [
+        "paid_cents",
+        "days_used",
+        "days_total"
+      ],
+      "candidate": "Plausible rounding repair",
+      "incident_passes": true,
+      "incident": {
+        "input": [
+          10000,
+          1,
+          3
+        ],
+        "expected": 6667,
+        "actual": 6667
+      },
+      "adversarial_passed": false,
+      "decision": "rejected",
+      "counterexamples": [
+        {
+          "attack": "boundaries",
+          "input": [
+            1,
+            1,
+            2
+          ],
+          "expected": 1,
+          "actual": 0
+        },
+        {
+          "attack": "neighbors_of_known_cases",
+          "input": [
+            10001,
+            15,
+            30
+          ],
+          "expected": 5001,
+          "actual": 5000
+        },
+        {
+          "attack": "neighbors_of_known_cases",
+          "input": [
+            10000,
+            15,
+            32
+          ],
+          "expected": 5313,
+          "actual": 5312
+        }
+      ],
+      "source_sha256": "1a9b31e53ed6dc548401509875f25d106ba3295229d062394c59ef14395151cd"
+    }
+  ],
+  "scope": "Controlled local experiment using repository-generated patches. Passing the incident alone is insufficient. Not live Duo execution, full approval, or an agent benchmark."
+}

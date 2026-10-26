@@ -13,7 +13,7 @@ Show the failed pricing contract and restored $88 checkout. Standard and
 0:45–1:35 — Real agent
 Switch to the finished GitLab Duo session. Show the investigation reading the
 incident branch, the added regression commit, and the pushed fix commit. Open
-MR !1 and show its three-file diff and target incident/discount-tax. If footage
+MR !2 and show its three-file diff and target incident/discount-tax. If footage
 is sped up or stitched from the real run, label it.
 
 1:35–2:15 — Evidence
@@ -30,6 +30,6 @@ commit binding. Explain that it does not merge or deploy. The owner retains
 production promotion authority.
 
 2:40–2:50 — Outcome
-One pricing incident → one real Duo repair MR → independently verified candidate.
-Before final recording, add cloud footage only after actual deployment is tested.
+One pricing incident → a connected Duo repair MR → independently verified candidate.
+Show the recorded real Cloud Run verification and label the rollback as operator-driven.
 Never substitute the local router for cloud rollback evidence.
