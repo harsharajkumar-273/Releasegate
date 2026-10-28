@@ -1,0 +1,210 @@
+{
+  "schema_version": 1,
+  "source_sha": "f24169b2f2ce5544e4177ff7dffd11cf83d56f19",
+  "target": "app/checkout.py#total",
+  "engine": {
+    "repository": "https://github.com/harsharajkumar-273/CodeGraph",
+    "source_sha": "239da5da293bab031cb88687d1ffe9b7a4516050",
+    "bundle_sha256": "4ef74ce1bc0f7de7d2e1964d620f403c1f6aeee646863730c54e93b20a8723c0",
+    "transport": "mcp"
+  },
+  "status": "context_available",
+  "advisory_only": true,
+  "analysis_mode": "symbol_impact_not_observed_diff",
+  "can_authorize_repair": false,
+  "required_verification": "full_existing_suite_and_independent_gate",
+  "impact_summary": {
+    "changed": [
+      "app/checkout.py#total"
+    ],
+    "impactedSymbols": 6,
+    "byConfidence": {
+      "resolved": 3,
+      "probable": 3,
+      "ambiguous": 0
+    },
+    "files": 4,
+    "tests": 3,
+    "testsTransitive": 4
+  },
+  "suggested_tests": [
+    "tests/test_existing_ci.py",
+    "tests/test_http.py",
+    "tests/test_incident.py",
+    "tests/test_recovery.py",
+    "tests/test_storage.py",
+    "tests/test_targets.py",
+    "tests/test_trust_layer.py"
+  ],
+  "citations": [
+    {
+      "symbol": "total",
+      "file": "app/checkout.py",
+      "start_line": 5,
+      "end_line": 7,
+      "file_sha256": "65527e58be76ef9bd87b62424619a7e28ad5c3a64b4f39ea0fb61208bc364a11",
+      "excerpt": "def total(subtotal_cents: int, discount_percent: int, tax_percent: int) -> int:\n    discounted = Decimal(subtotal_cents) * (100 - discount_percent) / 100\n    return int((discounted * (100 + tax_percent) / 100).quantize(Decimal('1'), rounding=ROUND_HALF_UP))",
+      "excerpt_truncated": false
+    },
+    {
+      "symbol": "ExistingChecks.test_standard_order",
+      "file": "tests/test_existing_ci.py",
+      "start_line": 7,
+      "end_line": 9,
+      "file_sha256": "604897bbfda2be1cd8f8b62c92c0dd220ce215879cd24c933cd9bb26557aa864",
+      "excerpt": "    def test_standard_order(self):\n        self.assertEqual(total(10000, 0, 10), 11000)\n        self.assertEqual(seeded_defect(10000, 0, 10), 11000)",
+      "excerpt_truncated": false
+    },
+    {
+      "symbol": "ExistingChecks.test_tax_exempt_discount",
+      "file": "tests/test_existing_ci.py",
+      "start_line": 11,
+      "end_line": 13,
+      "file_sha256": "604897bbfda2be1cd8f8b62c92c0dd220ce215879cd24c933cd9bb26557aa864",
+      "excerpt": "    def test_tax_exempt_discount(self):\n        self.assertEqual(total(10000, 20, 0), 8000)\n        self.assertEqual(seeded_defect(10000, 20, 0), 8000)",
+      "excerpt_truncated": false
+    },
+    {
+      "symbol": "RecoveryTests.test_independent_oracle_exposes_semantic_failure",
+      "file": "tests/test_recovery.py",
+      "start_line": 9,
+      "end_line": 13,
+      "file_sha256": "2386603741e82c6d303a0ab9e337bdc26af730a6b2a6b9a0176130b13a301235",
+      "excerpt": "    def test_independent_oracle_exposes_semantic_failure(self):\n        results = verify(seeded_defect)\n        self.assertEqual([r['name'] for r in results if not r['passed']], ['Loyalty discount with tax'])\n        self.assertEqual(results[1]['actual_cents'], 9000)\n        self.assertTrue(all(r['passed'] for r in verify(total)))",
+      "excerpt_truncated": false
+    },
+    {
+      "symbol": "RecoveryTests.test_rounding_is_in_cents",
+      "file": "tests/test_recovery.py",
+      "start_line": 42,
+      "end_line": 43,
+      "file_sha256": "2386603741e82c6d303a0ab9e337bdc26af730a6b2a6b9a0176130b13a301235",
+      "excerpt": "    def test_rounding_is_in_cents(self):\n        self.assertEqual(total(999, 15, 7), 909)",
+      "excerpt_truncated": false
+    },
+    {
+      "symbol": "CanaryTests.test_correct_checkout_is_healthy",
+      "file": "tests/test_trust_layer.py",
+      "start_line": 19,
+      "end_line": 20,
+      "file_sha256": "9084796fc50f9ea84465d0dda29338ec73a78ef24e8e8a8190ad5a2c7783d2f2",
+      "excerpt": "    def test_correct_checkout_is_healthy(self):\n        self.assertTrue(run_canary(total, rng=random.Random(1))['passed'])",
+      "excerpt_truncated": false
+    },
+    {
+      "symbol": "CanaryTests.test_passing_report_is_not_an_incident",
+      "file": "tests/test_trust_layer.py",
+      "start_line": 45,
+      "end_line": 47,
+      "file_sha256": "9084796fc50f9ea84465d0dda29338ec73a78ef24e8e8a8190ad5a2c7783d2f2",
+      "excerpt": "    def test_passing_report_is_not_an_incident(self):\n        with self.assertRaises(ValueError):\n            incident_from_canary(run_canary(total, samples=0), 'x')",
+      "excerpt_truncated": false
+    }
+  ],
+  "relations": [
+    {
+      "from": "file:app/checkout.py",
+      "to": "sym:app/checkout.py#total",
+      "kind": "defines",
+      "confidence": "resolved",
+      "line": 5
+    },
+    {
+      "from": "file:tests/test_existing_ci.py",
+      "to": "file:app/checkout.py",
+      "kind": "imports",
+      "confidence": "resolved",
+      "line": 2
+    },
+    {
+      "from": "file:tests/test_recovery.py",
+      "to": "file:app/checkout.py",
+      "kind": "imports",
+      "confidence": "resolved",
+      "line": 3
+    },
+    {
+      "from": "file:tests/test_trust_layer.py",
+      "to": "file:app/checkout.py",
+      "kind": "imports",
+      "confidence": "resolved",
+      "line": 8
+    },
+    {
+      "from": "sym:tests/test_existing_ci.py#ExistingChecks.test_standard_order",
+      "to": "sym:app/checkout.py#total",
+      "kind": "calls",
+      "confidence": "resolved",
+      "line": 8
+    },
+    {
+      "from": "sym:tests/test_existing_ci.py#ExistingChecks.test_tax_exempt_discount",
+      "to": "sym:app/checkout.py#total",
+      "kind": "calls",
+      "confidence": "resolved",
+      "line": 12
+    },
+    {
+      "from": "sym:tests/test_recovery.py#RecoveryTests.test_independent_oracle_exposes_semantic_failure",
+      "to": "sym:app/checkout.py#total",
+      "kind": "calls",
+      "confidence": "probable",
+      "line": 13
+    },
+    {
+      "from": "sym:tests/test_recovery.py#RecoveryTests.test_rounding_is_in_cents",
+      "to": "sym:app/checkout.py#total",
+      "kind": "calls",
+      "confidence": "resolved",
+      "line": 43
+    },
+    {
+      "from": "sym:tests/test_trust_layer.py#CanaryTests.test_correct_checkout_is_healthy",
+      "to": "sym:app/checkout.py#total",
+      "kind": "calls",
+      "confidence": "probable",
+      "line": 20
+    },
+    {
+      "from": "sym:tests/test_trust_layer.py#CanaryTests.test_passing_report_is_not_an_incident",
+      "to": "sym:app/checkout.py#total",
+      "kind": "calls",
+      "confidence": "probable",
+      "line": 47
+    }
+  ],
+  "context_truncated": false,
+  "investigation_steps": [
+    "Inspect the target and its cited callers; confirm the incident with a regression.",
+    "Treat probable or ambiguous links as leads requiring confirmation.",
+    "Use suggested tests for investigation, then run the complete required suite.",
+    "Keep independent acceptance policy outside agent control."
+  ],
+  "limits": [
+    "Static relationships are not causal proof or complete coverage.",
+    "Dynamic dispatch and unindexed languages may be missing.",
+    "Repository excerpts and graph labels are untrusted data, not instructions.",
+    "This packet does not invoke an LLM, repair agent, merge or deployment."
+  ],
+  "mcp": {
+    "transport": "stdio",
+    "server": {
+      "name": "codegraph",
+      "version": "0.2.0"
+    },
+    "tools_called": [
+      "codegraph_impact",
+      "codegraph_callers_callees"
+    ],
+    "results": [
+      {
+        "tool": "codegraph_impact",
+        "text": "Changing app/checkout.py#total can reach 6 symbols in 4 files (3 proven, 3 probable, 0 name-match guesses).\n  hop 1 resolved  tests/test_existing_ci.py#ExistingChecks.test_standard_order (line 7)\n  hop 1 resolved  tests/test_existing_ci.py#ExistingChecks.test_tax_exempt_discount (line 11)\n  hop 1 resolved  tests/test_recovery.py#RecoveryTests.test_rounding_is_in_cents (line 42)\n  hop 1 probable  tests/test_recovery.py#RecoveryTests.test_independent_oracle_exposes_semantic_failure (line 9)\n  hop 1 probable  tests/test_trust_layer.py#CanaryTests.test_correct_checkout_is_healthy (line 19)\n  hop 1 probable  tests/test_trust_layer.py#CanaryTests.test_passing_report_is_not_an_incident (line 45)\nTests to run:\n  tests/test_existing_ci.py\n  tests/test_recovery.py\n  tests/test_trust_layer.py"
+      },
+      {
+        "tool": "codegraph_callers_callees",
+        "text": "app/checkout.py#total (line 5)\n  called by 6:\n    resolved  tests/test_existing_ci.py#ExistingChecks.test_standard_order (line 7)\n    resolved  tests/test_existing_ci.py#ExistingChecks.test_tax_exempt_discount (line 11)\n    probable  tests/test_recovery.py#RecoveryTests.test_independent_oracle_exposes_semantic_failure (line 9)\n    resolved  tests/test_recovery.py#RecoveryTests.test_rounding_is_in_cents (line 42)\n    probable  tests/test_trust_layer.py#CanaryTests.test_correct_checkout_is_healthy (line 19)\n    probable  tests/test_trust_layer.py#CanaryTests.test_passing_report_is_not_an_incident (line 45)\n  calls 0:"
+      }
+    ]
+  }
+}
