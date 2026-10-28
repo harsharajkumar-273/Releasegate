@@ -141,7 +141,7 @@ def attack(candidate, backend='local', seed=None, target=CHECKOUT):
                               'detail': sorted({f['rule'] for f in report['static_findings']})})
     outputs, unchanged, result = execute(candidate, target, flat, backend)
     if outputs is None:
-        report['attacks'].append({'name': 'candidate_executes', 'passed': False, 'detail': result['stderr'][-300:]})
+        report['attacks'].append({'name': 'candidate_executes', 'passed': False, 'exit_code': result['exit_code'], 'detail': result['stderr'][-300:]})
         return report
     answers = {key(row): out[0] for row, out in zip(flat, outputs)}
     expected = dict(zip(map(key, flat), target.expected_batch(flat, backend)))
@@ -178,7 +178,7 @@ def attack(candidate, backend='local', seed=None, target=CHECKOUT):
                 again.append(tuple(out if i == index else v for i, v in enumerate(row)))
         second, _, result = execute(candidate, target, again, backend) if again else ([], True, None)
         if second is None:
-            report['attacks'].append({'name': 'idempotent', 'passed': False, 'detail': result['stderr'][-300:]})
+            report['attacks'].append({'name': 'idempotent', 'passed': False, 'exit_code': result['exit_code'], 'detail': result['stderr'][-300:]})
         else:
             bad = [{'input': list(r), 'once': answers[key(prev)], 'twice': o[0]}
                    for prev, r, o in zip([p for p in flat if type(answers[key(p)]) is type(p[index])], again, second)

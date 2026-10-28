@@ -1,0 +1,18 @@
+{
+  "projects": [
+    {
+      "id": "checkout-demo",
+      "repository": "harsharajkumar-273/checkout-release-recovery",
+      "base_ref": "sde-demo/checkout-baseline",
+      "baseline_sha": "8d3f9f21dc1cddde45327f434c08f2d67bc97f84",
+      "target": "checkout"
+    },
+    {
+      "id": "slug-demo",
+      "repository": "harsharajkumar-273/checkout-release-recovery",
+      "base_ref": "sde-demo/slug-baseline",
+      "baseline_sha": "07e13b1de728773606e85089add26b788e1ee9ed",
+      "target": "slugify"
+    }
+  ]
+}

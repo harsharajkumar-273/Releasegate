@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "checked_at": "2026-10-28T20:59:49.371176+00:00",
+  "status_confirmed_at": "2026-10-28T21:00:19.036355+00:00",
+  "repository": "harsharajkumar-273/checkout-release-recovery",
+  "pull_request": 3,
+  "head_sha": "66144b7437f68197b139ac2a75ef704d9dea8338",
+  "baseline_sha": "07e13b1de728773606e85089add26b788e1ee9ed",
+  "policy": "9128b75099c73795fa490b0f676a953d994ad2c1086144a3a45ede44ab8b5f59",
+  "status": "rejected",
+  "duplicate_event_created_one_job": true,
+  "merge_allowed_before": false,
+  "merge_allowed_after": false,
+  "backend": "docker",
+  "validation_passed": false,
+  "stages": {
+    "before": {
+      "exit_code": 1,
+      "source_unchanged": true
+    },
+    "after": {
+      "exit_code": 0,
+      "source_unchanged": true
+    },
+    "existing_tests": {
+      "exit_code": 1,
+      "source_unchanged": true
+    },
+    "contracts": {
+      "exit_code": 0,
+      "source_unchanged": true
+    }
+  },
+  "property_cases": 131,
+  "adversarial_passed": null,
+  "reasoning": {
+    "source_sha": "66144b7437f68197b139ac2a75ef704d9dea8338",
+    "advisory_only": true,
+    "can_authorize_repair": false,
+    "mcp_tools": [
+      "codegraph_impact",
+      "codegraph_callers_callees"
+    ],
+    "impact_summary": {
+      "changed": [
+        "examples/slugify.py#slugify"
+      ],
+      "impactedSymbols": 1,
+      "byConfidence": {
+        "resolved": 1,
+        "probable": 0,
+        "ambiguous": 0
+      },
+      "files": 1,
+      "tests": 1,
+      "testsTransitive": 0
+    }
+  },
+  "audit_states": [
+    "queued",
+    "running",
+    "rejected"
+  ],
+  "github_status": {
+    "context": "recovery/verify/9128b75099c73795",
+    "state": "failure",
+    "created_at": "2026-10-28T20:59:48Z"
+  },
+  "pending_status_publications": 0,
+  "branch_protection_enforced": false,
+  "scope": "Operator-submitted local HTTP request against a real GitHub PR, followed by the real Docker verifier. Not a GitHub-delivered webhook, new agent execution, merge, deployment, or enforced branch protection."
+}

@@ -1,0 +1,163 @@
+# Repair verification service (private development)
+
+The service accepts a PR from an agent or operator, fetches its exact commits,
+and independently verifies the proposed repair. CodeGraph MCP supplies cited
+code context; the executable contracts determine the verdict. An agent cannot
+submit its own verdict through the API.
+
+This branch evolves the project after submission. It does not update the frozen
+GitLab submission or the public Cloud Run deployment.
+
+## Working behavior
+
+1. An authenticated operator request or signed GitHub pull-request event identifies
+   a registered repository and PR. The service reads current PR metadata from GitHub.
+2. SQLite records the immutable head, baseline and trusted policy fingerprint.
+   Replayed deliveries reuse their job; conflicting reuse returns HTTP 409.
+3. A separate trusted worker claims a leased job and fetches those exact commits.
+   It optionally queries CodeGraph through its read-only MCP tool allowlist.
+4. The existing independent Docker gate checks fail-before/pass-after regression,
+   existing tests, contracts and adversarial behaviors. Each stage uses isolated
+   source. Candidate execution receives no GitHub credentials or cloud access.
+5. The worker checks the live PR head again before committing the verdict.
+   Reports, state changes and publication retries remain in SQLite after restart.
+6. A durable outbox publishes a policy-versioned GitHub commit status. The decision
+   endpoint checks the current remote head every time and grants no approval for
+   a new head, changed baseline/policy, closed PR, missing evidence or failed run.
+
+Worker lease tokens fence out late results after a crash/reclaim. Infrastructure
+failures retry at most three times with backoff; rejected candidates are not
+automatically retried or repaired. These are verification attempts, not agent
+repair attempts. No component merges, deploys or changes IAM.
+
+## Run locally
+
+Requires Python 3.12+, Git, Docker with the verifier image available, and `gh`
+authenticated for the configured private repository. No Python dependencies are
+required. Use an owner-controlled checkout and policy file outside agent control.
+
+`examples/service-policy.json` registers two preserved draft repair PRs in the
+private repository: checkout PR #2 and rejected slug PR #3. The baseline is pinned;
+moving the target branch requires operator review and a policy update.
+
+In terminal 1, from the repository root:
+
+```sh
+export RECOVERY_API_TOKEN="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+export RECOVERY_WEBHOOK_SECRET="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+python3 -m service.api --policy examples/service-policy.json
+```
+
+Keep the API token private. In terminal 2, from the same owner-controlled checkout:
+
+```sh
+python3 -m service.worker --policy examples/service-policy.json \
+  --watch --publish-status --codegraph-root artifacts/codegraph-source
+```
+
+The API registers policies before the worker starts. The worker refuses mismatched
+policies rather than overwriting registration. Omit `--codegraph-root` if the
+pinned CodeGraph engine is unavailable; the full verifier still runs. For engine
+setup see [CodeGraph integration](codegraph-integration.md).
+
+In terminal 1 (or another terminal with that API token), enqueue checkout PR #2:
+
+```sh
+curl --fail-with-body -X POST \
+  http://127.0.0.1:8090/v1/projects/checkout-demo/pulls/2/verify \
+  -H "Authorization: Bearer $RECOVERY_API_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: checkout-review-001' --data '{}'
+```
+
+Poll the decision; the response includes the job ID for its detailed evidence:
+
+```sh
+curl --fail-with-body \
+  http://127.0.0.1:8090/v1/projects/checkout-demo/pulls/2/decision \
+  -H "Authorization: Bearer $RECOVERY_API_TOKEN"
+```
+
+Other endpoints: `GET /health` (public liveness), `GET /v1/jobs/{job_id}` (report
+and audit), `GET /v1/metrics` (queue/publication counts). All except liveness
+require the bearer token. `POST /v1/webhooks/github` requires the independent
+GitHub HMAC secret instead. The local listener is bound to loopback, has bounded
+connections/body size and socket timeouts. No webhook is registered externally:
+hosting it behind authenticated administration and HTTPS is separate work.
+
+Trusted GitHub credentials come from `gh` or `RECOVERY_GITHUB_TOKEN`; they stay
+in the host processes. The API has no endpoint for arbitrary commands, source
+URLs, policies, verdict writes, merges or deployments. SQLite and the trusted
+policy source must not be writable by candidate/repair processes.
+
+## Reproduce the integration drills
+
+Each command starts a temporary authenticated local API, sends the request twice,
+runs the real Docker worker against the existing private PR, checks the decision,
+and saves a report plus SQLite audit database. `--publish-status` writes an actual
+GitHub commit status; omit it for a read-only GitHub drill.
+
+```sh
+python3 -m service.demo --policy examples/service-policy.json \
+  --project checkout-demo --pull 2 --publish-status \
+  --codegraph-root artifacts/codegraph-source \
+  --output artifacts/service-accepted-drill.json
+
+python3 -m service.demo --policy examples/service-policy.json \
+  --project slug-demo --pull 3 --publish-status \
+  --codegraph-root artifacts/codegraph-source \
+  --output artifacts/service-rejected-drill.json
+```
+
+Both commands exit successfully when verification produces an accepted **or
+rejected** verdict; inspect `status`. Infrastructure failure is a different state.
+These drills reuse recorded Duo candidates, execute fresh verification, and do
+not invoke a new agent or demonstrate a GitHub-delivered webhook.
+
+Sanitized receipts: [accepted checkout](../examples/service-drills/accepted.json)
+and [rejected slug](../examples/service-drills/rejected.json). These are dated
+integration evidence, not an agent reliability benchmark.
+
+## Merge enforcement and current limits
+
+The service verdict and GitHub commit status work. **Required branch protection
+is not enabled.** GitHub returns HTTP 403 for this private repository with
+“Upgrade to GitHub Pro or make this repository public to enable this feature.”
+The repository remains private; no plan upgrade or visibility change was made.
+See GitHub's [branch-protection requirements](https://docs.github.com/en/rest/branches/branch-protection).
+
+On an eligible repository, an authorized operator can inspect setup first:
+
+```sh
+python3 -m service.configure_check --policy examples/service-policy.json \
+  --project checkout-demo
+```
+
+Only adding `--apply` changes protection. Setup requires the pinned baseline,
+preserves existing protections/checks, and adds a strict, policy-versioned required
+context. A source/policy update changes that context: update the required check
+before trusting the new version. Old recovery contexts remain required until an
+operator deliberately retires them. Owner credentials can forge commit statuses;
+a hosted installation should use a dedicated GitHub App and restrict the required
+status to that trusted publisher rather than granting agents status-write access.
+
+This is a working single-owner, single-host service, not a hosted multi-tenant
+platform. SQLite has an active-queue cap but no automatic historical retention;
+back up/prune it under operator control. The local Git/CodeGraph parsers run on
+the trusted host and are not isolated for arbitrary hostile repositories. Before
+hosting for third parties, isolate source parsing/fetching, implement per-project
+authorization and retention, and replace local owner credentials with a narrowly
+scoped installation identity. CodeGraph results remain advisory even when
+unavailable or incomplete; they never reduce the full verification suite.
+
+## Tests
+
+```sh
+python3 -m unittest discover -s tests -v
+```
+
+The service tests cover duplicate/conflicting requests, signed webhook handling,
+freshness without webhook delivery, isolated projects/policies, concurrent claims,
+lease recovery and fencing, durable status retries, malformed requests, provider
+outages, forged/incomplete reports and preservation of existing merge protections.
+
