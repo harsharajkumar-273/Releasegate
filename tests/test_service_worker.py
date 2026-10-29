@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 from service.worker import run_once, publish_pending, InfrastructureError
 from tests import test_service_store as fixtures
 CONFIG, HEAD, BASE, NEXT, evidence = fixtures.CONFIG, fixtures.HEAD, fixtures.BASE, fixtures.NEXT, fixtures.evidence
@@ -32,6 +33,16 @@ class ServiceWorkerTests(unittest.TestCase):
         result=self.store.get(job_id)
         self.assertEqual(result['status'],'queued')
         self.assertIn('infrastructure_failed',[e['state'] for e in result['history']])
+    def test_reference_runtime_failure_is_retried_without_rejecting_candidate(self):
+        from service.worker import verify
+        job_id=self.submit()
+        with patch('service.worker.command',return_value=b''), \
+             patch('service.worker.materialize'), \
+             patch('service.worker.validate',side_effect=RuntimeError('Reference sandbox down')):
+            self.run_job(verify)
+        result=self.store.get(job_id)
+        self.assertEqual(result['status'],'queued')
+        self.assertIn('infrastructure_failed',[row['state'] for row in result['history']])
     def test_head_changes_during_execution_cannot_pass(self):
         provider=Provider();job_id=self.submit()
         def execute(job,*args):provider.head=NEXT;return evidence(job)

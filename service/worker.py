@@ -85,12 +85,20 @@ def verify(job, config, codegraph_root=None):
                 context={'status':'unavailable','advisory_only':True}
         materialize(repo,job['base'],before)
         materialize(repo,job['head'],after)
-        report=validate(before,after,backend='docker',target=target)
+        try:
+            report=validate(before,after,backend='docker',target=target)
+        except RuntimeError:
+            # Trusted reference execution may fail before validate can return a
+            # stage report. Candidate exceptions are captured inside containers.
+            raise InfrastructureError('Trusted reference execution unavailable') from None
         for stage in ('before','after','existing_tests','contracts'):
             if report.get(stage,{}).get('exit_code')==125:
                 raise InfrastructureError('Container runtime unavailable')
         if report.get('passed'):
-            report['adversarial']=attack(after,backend='docker',target=target)
+            try:
+                report['adversarial']=attack(after,backend='docker',target=target)
+            except RuntimeError:
+                raise InfrastructureError('Trusted adversarial execution unavailable') from None
             if any(row.get('exit_code')==125 for row in report['adversarial'].get('attacks',[])):
                 raise InfrastructureError('Adversarial execution unavailable')
             report['passed']=report['adversarial']['passed'] is True

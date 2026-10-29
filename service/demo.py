@@ -4,13 +4,13 @@ Uses an existing private draft PR. Does not create a repair, merge, or deploy.
 """
 import argparse
 from datetime import datetime, timezone
-from http.client import HTTPConnection
 import json
 from pathlib import Path
 import secrets
 import tempfile
 from threading import Thread
 from service.api import Server
+from service.client import VerificationClient
 from service.github import GitHub, status_context
 from service.policy import load
 from service.store import Store
@@ -30,27 +30,18 @@ def demonstrate(policy_path, project, number, output, codegraph_root=None, publi
         token,secret=secrets.token_hex(32),secrets.token_hex(32)
         server=Server(('127.0.0.1',0),store,policies,github,token,secret)
         thread=Thread(target=server.serve_forever,daemon=True);thread.start()
-        def request(method,path,body=None):
-            connection=HTTPConnection('127.0.0.1',server.server_port,timeout=30)
-            try:
-                connection.request(method,path,body=body,headers={
-                    'Authorization':'Bearer '+token,'Content-Type':'application/json',
-                    'Idempotency-Key':'drill-verify'})
-                response=connection.getresponse();data=json.loads(response.read())
-                if response.status not in (200,202):raise RuntimeError('API drill request failed: '+str(response.status))
-                return data
-            finally:connection.close()
-        prefix=f'/v1/projects/{project}/pulls/{number}'
+        client=VerificationClient(f'http://127.0.0.1:{server.server_port}',token)
         try:
-            first=request('POST',prefix+'/verify',b'{}')
-            duplicate=request('POST',prefix+'/verify',b'{}')
+            first=client.submit(project,number,'drill-verify')
+            duplicate=client.submit(project,number,'drill-verify')
             assert duplicate['duplicate'] and first['job_id']==duplicate['job_id']
-            before=request('GET',prefix+'/decision')
+            before=client.decision(project,number)
             assert not before['merge_allowed']
             processed=run_once(store,policies,github,codegraph_root=codegraph_root,publish=publish)
             assert processed==first['job_id']
-            decision=request('GET',prefix+'/decision')
-            job=request('GET','/v1/jobs/'+first['job_id'])
+            client_result=client.wait(first['job_id'],timeout=30)
+            decision=client_result.get('current_decision') or client.decision(project,number)
+            job=client_result.get('job') or client.job(first['job_id'])
             if publish:
                 # Drain pending status events; failed publications remain durable.
                 for _ in range(3):
@@ -60,6 +51,8 @@ def demonstrate(policy_path, project, number, output, codegraph_root=None, publi
                 'repository':policies[project]['config']['repository'],'pull_request':number,
                 'duplicate_event_created_one_job':True,'before':before,'after':decision,
                 'job':job,'status_publication_requested':publish,
+                'agent_client':{'outcome':client_result['outcome'],
+                                'ready_for_review':client_result['ready_for_review']},
                 'required_status_context':status_context(policies[project]['policy']),
                 'scope':'Operator-submitted local HTTP request against a real GitHub PR, followed by the real Docker verifier. Not a GitHub-delivered webhook, new agent execution, merge, deployment, or enforced branch protection.'}
             output.write_text(json.dumps(result,indent=2))

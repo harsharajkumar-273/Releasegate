@@ -29,12 +29,15 @@ def inventory(root):
 
 def run(root, code, timeout=20, backend='local', limit=12000):
     container_name = None
+    runtime_directory = None
     try:
         prefix = 'import sys; sys.path.insert(0, sys.argv[1]); '
         if backend == 'docker':
             import uuid
             container_name = 'repair-' + uuid.uuid4().hex
-            command = ['docker', 'run', '--name', container_name, '--rm', '--network=none', '--read-only',
+            runtime_directory = tempfile.TemporaryDirectory(prefix='repair-runtime-')
+            cidfile = Path(runtime_directory.name) / 'container.id'
+            command = ['docker', 'run', '--cidfile', str(cidfile), '--name', container_name, '--rm', '--network=none', '--read-only',
                        '--cap-drop=ALL', '--security-opt=no-new-privileges',
                        '--pids-limit=64', '--memory=256m', '--cpus=1',
                        '--user=65532:65532', '--tmpfs=/tmp:rw,noexec,nosuid,size=16m',
@@ -53,6 +56,12 @@ def run(root, code, timeout=20, backend='local', limit=12000):
                     execution_env[key] = os.environ[key]
         result = subprocess.run(command, cwd=root, capture_output=True, text=True,
                                 timeout=timeout, env=execution_env)
+        if backend == 'docker':
+            import re
+            # The host-side Docker CLI writes this file only after creating the
+            # container. Candidate code cannot access it through its mounts.
+            if not cidfile.is_file() or not re.fullmatch('[0-9a-f]{64}',cidfile.read_text().strip()):
+                return {'exit_code':125,'stdout':'','stderr':'Container execution unavailable before candidate startup'}
         return {'exit_code': result.returncode, 'stdout': result.stdout[-limit:], 'stderr': result.stderr[-12000:]}
     except OSError as exc:
         return {'exit_code': 125, 'stdout': '', 'stderr': f'Execution unavailable: {type(exc).__name__}'}
@@ -64,6 +73,8 @@ def run(root, code, timeout=20, backend='local', limit=12000):
                 subprocess.run(['docker', 'rm', '-f', container_name], capture_output=True, timeout=5)
             except (OSError, subprocess.TimeoutExpired):
                 pass
+        if runtime_directory is not None:
+            runtime_directory.cleanup()
 
 
 def validate(baseline, candidate, backend='local', target=CHECKOUT):

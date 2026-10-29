@@ -14,6 +14,28 @@ class DiscountTaxRegression(unittest.TestCase):
 
 
 class RepairGateTests(unittest.TestCase):
+    def test_docker_launcher_exit_one_is_infrastructure_not_candidate_failure(self):
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        from scripts.validate_repair import run
+        with patch('scripts.validate_repair.subprocess.run',
+                   return_value=SimpleNamespace(returncode=1,stdout='',stderr='daemon unavailable')):
+            report=run(self.baseline,'pass',backend='docker')
+        self.assertEqual(report['exit_code'],125)
+
+    def test_actual_container_test_failure_keeps_its_exit_code(self):
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        from scripts.validate_repair import run
+        def docker(command,**kwargs):
+            if command[1]=='run':
+                Path(command[command.index('--cidfile')+1]).write_text('a'*64)
+            return SimpleNamespace(returncode=1,stdout='',stderr='FAIL: business invariant')
+        with patch('scripts.validate_repair.subprocess.run',side_effect=docker):
+            report=run(self.baseline,'pass',backend='docker')
+        self.assertEqual(report['exit_code'],1)
+        self.assertIn('FAIL:',report['stderr'])
+
     def test_docker_transport_is_not_a_candidate_secret_mount(self):
         from unittest.mock import patch
         from types import SimpleNamespace

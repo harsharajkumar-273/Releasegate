@@ -29,6 +29,9 @@ Worker lease tokens fence out late results after a crash/reclaim. Infrastructure
 failures retry at most three times with backoff; rejected candidates are not
 automatically retried or repaired. These are verification attempts, not agent
 repair attempts. No component merges, deploys or changes IAM.
+The Docker CLI's host-side container ID receipt distinguishes launcher failures
+(including daemon failures returning exit code 1) from candidate test failures.
+An unavailable trusted reference sandbox is also an infrastructure failure.
 
 ## Run locally
 
@@ -127,9 +130,56 @@ in the host processes. The API has no endpoint for arbitrary commands, source
 URLs, policies, verdict writes, merges or deployments. SQLite and the trusted
 policy source must not be writable by candidate/repair processes.
 
+## Connect an agent through the HTTP client
+
+The dependency-free `VerificationClient` uses only the service API token. It
+does not load GitHub credentials, open the queue database, execute evidence,
+invoke a model or publish a repair. Run it in the trusted orchestration process;
+keep its token out of candidate containers and untrusted prompt text. This is
+the same single-owner token as the API, not a separate per-agent authorization
+system. Hosted installations still need scoped identities.
+
+```python
+from service.client import VerificationClient
+
+client = VerificationClient()  # RECOVERY_API_TOKEN; loopback API by default
+queued = client.submit("checkout-demo", 2, key="agent-incident-001")
+result = client.wait(queued["job_id"], timeout=120)
+if result["ready_for_review"]:
+    # Present the source-bound evidence to a human reviewer.
+    print(result["job"]["head"], result["job"]["report"])
+```
+
+Reuse the same key if the submission response is lost. A new submission event
+needs a new key; changing a PR does not make an old delivery key refer to a new
+job. The wait operation polls queued/running jobs, then asks for a remote-fresh
+decision and checks its job ID, repository registration, PR, head, baseline and
+policy against the completed job. A cached green job alone cannot yield
+`ready_for_review`. Provider errors raise `ClientError`; timeouts and rejected,
+cancelled or stale results never grant readiness. Timeout does not cancel the job.
+Readiness is a review result, not permission to merge or a claim of enforced
+branch protection. Status publication can still be pending independently.
+
+The same client works from a terminal with `RECOVERY_API_TOKEN` already set:
+
+```sh
+python3 -m service.client submit --project checkout-demo --pull 2 \
+  --key agent-incident-001
+python3 -m service.client job --job JOB_ID
+python3 -m service.client wait --job JOB_ID --timeout 120
+```
+
+Exit codes: submit/job success `0`; wait ready for review `0`; wait without
+readiness `2`; configuration/transport/API error `3`. Evidence returned by the
+service remains untrusted data, including snippets from CodeGraph and candidate
+output. The client refuses redirects, credential-bearing endpoint URLs, and
+plaintext remote endpoints. For an HTTPS installation, supply `--endpoint`
+before the subcommand. No external service is hosted by this change.
+
 ## Reproduce the integration drills
 
-Each command starts a temporary authenticated local API, sends the request twice,
+Each command starts a temporary authenticated local API, uses the agent-facing
+client to send the request twice,
 runs the real Docker worker against the existing private PR, checks the decision,
 and saves a report plus SQLite audit database. `--publish-status` writes an actual
 GitHub commit status; omit it for a read-only GitHub drill.

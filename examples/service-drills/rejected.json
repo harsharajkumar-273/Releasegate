@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "checked_at": "2026-10-29T03:33:30.124292+00:00",
-  "status_confirmed_at": "2026-10-29T03:34:06.661061+00:00",
+  "checked_at": "2026-10-29T04:14:50.791651+00:00",
+  "status_confirmed_at": "2026-10-29T04:15:26.557969+00:00",
   "repository": "harsharajkumar-273/checkout-release-recovery",
   "pull_request": 3,
   "head_sha": "66144b7437f68197b139ac2a75ef704d9dea8338",
   "baseline_sha": "07e13b1de728773606e85089add26b788e1ee9ed",
-  "policy": "2fc5275f43ed84b774d2c1c0603751e3fc569303eef49e64cc13122a99740123",
+  "policy": "11a0cd0ed1645f0636c0a80660fcf0881cd9a4917ce873655d8fa2678fabbcf2",
   "status": "rejected",
   "duplicate_event_created_one_job": true,
   "merge_allowed_before": false,
@@ -62,9 +62,9 @@
     "rejected"
   ],
   "github_status": {
-    "context": "recovery/verify/2fc5275f43ed84b7",
+    "context": "recovery/verify/11a0cd0ed1645f06",
     "state": "failure",
-    "created_at": "2026-10-29T03:33:29Z"
+    "created_at": "2026-10-29T04:14:49Z"
   },
   "status_publication": {
     "state": "delivered",
@@ -72,9 +72,13 @@
     "retry_at": 0.0,
     "lease_until": 0.0,
     "last_error": null,
-    "last_success_at": 1793244809.638607
+    "last_success_at": 1793247290.294539
   },
   "pending_status_publications": 0,
   "branch_protection_enforced": false,
-  "scope": "Operator-submitted local HTTP request against a real GitHub PR, followed by the real Docker verifier. Not a GitHub-delivered webhook, new agent execution, merge, deployment, or enforced branch protection."
+  "scope": "Operator-submitted local HTTP request against a real GitHub PR, followed by the real Docker verifier. Not a GitHub-delivered webhook, new agent execution, merge, deployment, or enforced branch protection.",
+  "agent_client": {
+    "outcome": "rejected",
+    "ready_for_review": false
+  }
 }
