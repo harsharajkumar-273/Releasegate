@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "checked_at": "2026-10-28T20:54:02.690461+00:00",
-  "status_confirmed_at": "2026-10-28T21:00:18.511610+00:00",
+  "checked_at": "2026-10-29T03:32:55.506746+00:00",
+  "status_confirmed_at": "2026-10-29T03:34:06.306783+00:00",
   "repository": "harsharajkumar-273/checkout-release-recovery",
   "pull_request": 2,
   "head_sha": "49e9e9f33ff8dad1b8fc8b19c891b82e9527bdb3",
   "baseline_sha": "8d3f9f21dc1cddde45327f434c08f2d67bc97f84",
-  "policy": "b4332c3f21bf296b3c739b74ff4c041fc9067d911c7669fb040a7f146180174d",
+  "policy": "ce4428a089f5046153d4fb14a95b4fc1a0d74bd14e50281d5f228597059b9fe3",
   "status": "passed",
   "duplicate_event_created_one_job": true,
   "merge_allowed_before": false,
@@ -62,9 +62,17 @@
     "passed"
   ],
   "github_status": {
-    "context": "recovery/verify/b4332c3f21bf296b",
+    "context": "recovery/verify/ce4428a089f50461",
     "state": "success",
-    "created_at": "2026-10-28T20:59:53Z"
+    "created_at": "2026-10-29T03:32:54Z"
+  },
+  "status_publication": {
+    "state": "delivered",
+    "attempts_since_success": 0,
+    "retry_at": 0.0,
+    "lease_until": 0.0,
+    "last_error": null,
+    "last_success_at": 1793244774.966733
   },
   "pending_status_publications": 0,
   "branch_protection_enforced": false,

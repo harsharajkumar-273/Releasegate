@@ -55,6 +55,7 @@ def demonstrate(policy_path, project, number, output, codegraph_root=None, publi
                 # Drain pending status events; failed publications remain durable.
                 for _ in range(3):
                     if not publish_pending(store,github):break
+            job['status_publication']=store.publication_status(first['job_id'])
             result={'schema_version':1,'checked_at':datetime.now(timezone.utc).isoformat(),
                 'repository':policies[project]['config']['repository'],'pull_request':number,
                 'duplicate_event_created_one_job':True,'before':before,'after':decision,
@@ -84,5 +85,6 @@ if __name__=='__main__':
     result=demonstrate(args.policy,args.project,args.pull,args.output,args.codegraph_root,args.publish_status)
     print(json.dumps({'status':result['job']['status'],'head_sha':result['job']['head'],
         'duplicate_reused_job':result['duplicate_event_created_one_job'],
+        'status_publication':result['job']['status_publication'],
         'merge_allowed_by_service':result['after']['merge_allowed'],'output':args.output},indent=2))
     raise SystemExit(0 if result['job']['status'] in ('passed','rejected') else 1)

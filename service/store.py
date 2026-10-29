@@ -45,6 +45,16 @@ class Store:
                   token TEXT, lease_until REAL DEFAULT 0, available REAL DEFAULT 0,
                   attempts INTEGER DEFAULT 0);
             ''')
+            # Existing databases from the first service version stay usable.
+            db.execute('BEGIN IMMEDIATE')
+            try:
+                columns={row['name'] for row in db.execute('PRAGMA table_info(publications)')}
+                for name,kind in [('last_error','TEXT'),('last_success_at','REAL'),('last_outcome','TEXT')]:
+                    if name not in columns:
+                        db.execute('ALTER TABLE publications ADD COLUMN '+name+' '+kind)
+                db.commit()
+            except BaseException:
+                db.rollback();raise
         Path(path).chmod(0o600)
 
     def connect(self):
@@ -242,11 +252,21 @@ class Store:
             db.execute('UPDATE publications SET token=?,lease_until=? WHERE job=?',(token,now+60,row['job']))
             return {**dict(row),'token':token}
 
-    def publication_finished(self, publication, success):
+    def publication_status(self, job):
+        with closing(self.connect()) as db:
+            row=db.execute('SELECT dirty,attempts,available,lease_until,last_error,last_success_at,last_outcome FROM publications WHERE job=?',(job,)).fetchone()
+        if row is None:raise KeyError('Unknown publication')
+        return {'state':'pending' if row['dirty'] else (row['last_outcome'] or 'delivered'),
+                'attempts_since_success':row['attempts'],'retry_at':row['available'],
+                'lease_until':row['lease_until'],'last_error':row['last_error'],
+                'last_success_at':row['last_success_at']}
+
+    def publication_finished(self, publication, success, error='', outcome='delivered'):
+        if outcome not in ('delivered','superseded'):raise ValueError('Invalid delivery outcome')
         with self.transaction() as db:
             if success:
-                db.execute('UPDATE publications SET dirty=CASE WHEN revision=? THEN 0 ELSE 1 END,token=NULL,lease_until=0,attempts=0 WHERE job=? AND token=?',
-                           (publication['revision'],publication['job'],publication['token']))
+                db.execute('UPDATE publications SET dirty=CASE WHEN revision=? THEN 0 ELSE 1 END,token=NULL,lease_until=0,attempts=0,last_error=NULL,last_outcome=?,last_success_at=CASE WHEN ?=\'delivered\' THEN ? ELSE last_success_at END WHERE job=? AND token=?',
+                           (publication['revision'],outcome,outcome,self.clock(),publication['job'],publication['token']))
             else:
-                db.execute('UPDATE publications SET token=NULL,lease_until=0,attempts=attempts+1,available=? WHERE job=? AND token=?',
-                           (self.clock()+min(300,2**min(publication['attempts']+1,8)),publication['job'],publication['token']))
+                db.execute('UPDATE publications SET token=NULL,lease_until=0,attempts=attempts+1,available=?,last_error=? WHERE job=? AND token=?',
+                           (self.clock()+min(300,2**min(publication['attempts']+1,8)),error[:100],publication['job'],publication['token']))

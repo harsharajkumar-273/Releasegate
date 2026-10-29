@@ -56,7 +56,10 @@ class Handler(BaseHTTPRequestHandler):
                     job,duplicate=self.server.store.submit(project,number,delivery=delivery,payload=body,**current)
                     return self.reply(202,{'job_id':job,'duplicate':duplicate})
             match=re.fullmatch('/v1/jobs/([0-9a-f]{32})',path)
-            if not post and match:return self.reply(200,self.server.store.get(match[1]))
+            if not post and match:
+                job=self.server.store.get(match[1])
+                job['status_publication']=self.server.store.publication_status(match[1])
+                return self.reply(200,job)
             return self.reply(404,{'error':'No such endpoint'})
         except Conflict as exc:self.reply(409,{'error':str(exc)})
         except KeyError:self.reply(404,{'error':'Unknown resource'})

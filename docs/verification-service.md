@@ -85,6 +85,43 @@ GitHub HMAC secret instead. The local listener is bound to loopback, has bounded
 connections/body size and socket timeouts. No webhook is registered externally:
 hosting it behind authenticated administration and HTTPS is separate work.
 
+### Inspect and recover status delivery
+
+Verification and GitHub status delivery are separate durable states. A job can
+be `passed` while its status publication is `pending`. The job API and drill
+output expose `status_publication`, including a safe error category, retry time
+and last successful delivery time. No provider response body or credentials are
+saved in those diagnostics.
+When a changed or closed PR makes a queued publication obsolete, its delivery
+state becomes `superseded`; it is not recorded as a successful GitHub write.
+
+Read the local database without invoking an agent or rerunning verification:
+
+```sh
+python3 -m service.ops --db artifacts/service.sqlite3 summary
+python3 -m service.ops --db artifacts/service.sqlite3 inspect --job JOB_ID
+```
+
+Retry due status deliveries from an existing database:
+
+```sh
+python3 -m service.ops --db artifacts/service.sqlite3 drain \
+  --policy examples/service-policy.json --limit 10
+```
+
+`drain` writes GitHub commit statuses. It preserves backoff and exits with code 2
+if any deliveries remain pending; run it again after `retry_at`, or keep the
+normal worker running with `--watch --publish-status`. It refuses a missing
+database or mismatched/incomplete trusted policy and never overwrites policy.
+For a drill database, pass `artifacts/service-accepted-drill.sqlite3` instead.
+Use the matching service source version when inspecting historical policy-bound
+evidence. New source versions require fresh verification and policy registration.
+
+Transient GitHub reads retry at most three times. Authorization errors are not
+retried. Status writes receive one transport attempt per durable delivery;
+later retries may publish an identical status if a response was lost. Decisions
+always require a fresh successful provider read, even if previous evidence passed.
+
 Trusted GitHub credentials come from `gh` or `RECOVERY_GITHUB_TOKEN`; they stay
 in the host processes. The API has no endpoint for arbitrary commands, source
 URLs, policies, verdict writes, merges or deployments. SQLite and the trusted

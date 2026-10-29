@@ -3,11 +3,21 @@ import json
 import os
 import re
 import subprocess
+import time
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs):return None
+
+
+class ProviderError(OSError):
+    """Safe diagnostic: never retain response bodies, URLs or credentials."""
+    def __init__(self, category, status=None):
+        self.category = category
+        self.status = status
+        super().__init__('GitHub provider: '+category)
 
 
 class GitHub:
@@ -24,9 +34,27 @@ class GitHub:
             method=method,
             headers={'Authorization':'Bearer '+self.token,'Accept':'application/vnd.github+json','Content-Type':'application/json'},
             data=None if data is None else json.dumps(data).encode())
-        with self.open(request,timeout=15) as response:raw=response.read(2_000_001)
-        if len(raw)>2_000_000:raise ValueError('GitHub response exceeds budget')
-        return json.loads(raw)
+        # Reads are safe to retry. Writes use the durable outbox instead, because
+        # a lost response does not establish whether the provider accepted them.
+        attempts=3 if data is None and method in (None,'GET') else 1
+        for attempt in range(attempts):
+            try:
+                with self.open(request,timeout=8) as response:raw=response.read(2_000_001)
+            except HTTPError as exc:
+                transient=exc.code in (429,500,502,503,504)
+                exc.close()
+                if transient and attempt+1<attempts:
+                    time.sleep(0.25*(2**attempt));continue
+                # Preserve HTTPError semantics for existing branch setup code,
+                # including its expected 404 and private-plan 403 handling.
+                raise
+            except (URLError,TimeoutError,ConnectionError) as exc:
+                if attempt+1<attempts:
+                    time.sleep(0.25*(2**attempt));continue
+                raise ProviderError('transport_unavailable') from None
+            if len(raw)>2_000_000:raise ProviderError('response_too_large')
+            try:return json.loads(raw)
+            except (ValueError,UnicodeError):raise ProviderError('invalid_response') from None
 
     def pull(self, config, number):
         row=self.request(config['repository'],'/pulls/'+str(number))

@@ -9,12 +9,13 @@ import tarfile
 import tempfile
 from threading import Event, Thread
 import time
+from urllib.error import HTTPError
 from scripts.validate_repair import validate
 from scripts.adversarial_verify import attack
 from scripts.targets import get
 from service.store import Store
 from service.policy import load
-from service.github import GitHub
+from service.github import GitHub, ProviderError
 
 
 class InfrastructureError(RuntimeError):pass
@@ -28,10 +29,13 @@ def publish_pending(store, github):
         config=store.project(job['project'])['config']
         current=github.pull(config,job['number'])
         decision=store.decision(job['project'],job['number'],current['head'],current['base'],current['active'])
-        github.publish(config,job,decision)
-        store.publication_finished(publication,True)
-    except (OSError,ValueError,KeyError,subprocess.SubprocessError):
-        store.publication_finished(publication,False)
+        published=github.publish(config,job,decision)
+        store.publication_finished(publication,True,outcome='delivered' if published else 'superseded')
+    except (OSError,ValueError,KeyError,subprocess.SubprocessError) as exc:
+        category=('github_http_'+str(exc.code) if isinstance(exc,HTTPError) else
+                  exc.category if isinstance(exc,ProviderError) else 'provider_or_storage_unavailable')
+        if isinstance(exc,HTTPError):exc.close()
+        store.publication_finished(publication,False,error=category)
     return True
 
 
