@@ -1,0 +1,12 @@
+{
+  "projects": [
+    {
+      "id": "codegraph-investigation",
+      "repository": "harsharajkumar-273/CodeGraph",
+      "base_ref": "main",
+      "baseline_sha": "4b378b3b2010fdcdd40e882fc966b4a5150721b6",
+      "target": "repository",
+      "context_target": "packages/cli/src/commands.ts#cmdImpact"
+    }
+  ]
+}

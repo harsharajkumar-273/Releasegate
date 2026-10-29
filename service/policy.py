@@ -25,7 +25,8 @@ def load(path):
     verifier['app/verifier.py']=hashlib.sha256((ROOT/'app/verifier.py').read_bytes()).hexdigest()
     result={}
     for project in projects:
-        if set(project)!={'id','repository','base_ref','baseline_sha','target'}:
+        required={'id','repository','base_ref','baseline_sha','target'}
+        if not required<=set(project) or set(project)-required-{'context_target'}:
             raise ValueError('Policy requires explicit repository, branch, baseline SHA and target')
         if not re.fullmatch(r'[A-Za-z0-9_-]{1,80}',project['id']):raise ValueError('Invalid project ID')
         if project['id'] in result:raise ValueError('Duplicate project')
@@ -33,7 +34,13 @@ def load(path):
         if not re.fullmatch(r'[A-Za-z0-9_./-]{1,150}',project['base_ref']) or project['base_ref'].startswith('-'):
             raise ValueError('Invalid base branch')
         if not re.fullmatch('[0-9a-f]{40}',project['baseline_sha']):raise ValueError('Pin a full trusted baseline SHA')
-        get(project['target'])
+        if project['target']!='repository':get(project['target'])
+        if 'context_target' in project:
+            if (not isinstance(project['context_target'],str) or
+                    not re.fullmatch(r'[A-Za-z0-9_./]+#[A-Za-z0-9_.]+',project['context_target']) or
+                    project['context_target'].startswith('/') or
+                    '..' in project['context_target'].split('#')[0].split('/')):
+                raise ValueError('Use an explicit relative file#symbol context target')
         digest=hashlib.sha256(json.dumps({'project':project,'verifier_sources':verifier},sort_keys=True).encode()).hexdigest()
         result[project['id']]={'config':project,'policy':digest}
     coordinates=[(r['config']['repository'].lower(),r['config']['base_ref']) for r in result.values()]

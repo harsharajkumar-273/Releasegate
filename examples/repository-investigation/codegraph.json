@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "checked_at": "2026-10-29T21:39:39.715739+00:00",
+  "repository": "harsharajkumar-273/CodeGraph",
+  "source_sha": "5ce11468d631c2f40a46da213e115c2701d80ad6",
+  "base_sha": "4b378b3b2010fdcdd40e882fc966b4a5150721b6",
+  "policy": "fe2d68c0b4ec36c57512793413818ec65d454f828d0aade8a1d27985993fc648",
+  "status": "needs_verification",
+  "ready_for_review": false,
+  "confirmed_root_cause": null,
+  "languages": {
+    "JavaScript": 23,
+    "Python": 18,
+    "TypeScript": 96
+  },
+  "changed_files": [
+    "CHANGELOG.md",
+    "docs/ORACLE-EVAL.md",
+    "docs/eval/oracle/py-flask.local-imports.json",
+    "docs/eval/oracle/py-httpx.local-imports.json",
+    "docs/eval/oracle/py-requests.local-imports.json",
+    "docs/eval/oracle/py-rich.local-imports.json",
+    "packages/extractors/src/python.ts",
+    "packages/extractors/src/resolve.ts",
+    "packages/extractors/src/types.ts",
+    "packages/extractors/test/python.test.ts"
+  ],
+  "manifests": [
+    {
+      "file": "Dockerfile",
+      "status": "observed_not_executed",
+      "sha256": "bf2d3d7804bbb595ae151fb0aa0e1a983450f18ee53b4e48190d5acac740d379",
+      "script_names": []
+    },
+    {
+      "file": "fixtures/ts-basic/package.json",
+      "status": "observed_not_executed",
+      "sha256": "da7c70ef1dfacd1d119b528f5cb0a8b53f32b7269657946c88ce41a30caa4214",
+      "script_names": []
+    },
+    {
+      "file": "fixtures/zod-versions/package.json",
+      "status": "observed_not_executed",
+      "sha256": "906c8a6093b7b9927c0797983ea9871a08c439c3facd9000182d66508fd85901",
+      "script_names": []
+    },
+    {
+      "file": "package.json",
+      "status": "observed_not_executed",
+      "sha256": "ab5a4a8155801dbba9675f6e7f6b6c24d7f73cc5e0bda0925a743741a428ff7a",
+      "script_names": [
+        "test",
+        "typecheck",
+        "cg",
+        "dev:web",
+        "build:web",
+        "build:cli"
+      ]
+    },
+    {
+      "file": "packages/analysis/package.json",
+      "status": "observed_not_executed",
+      "sha256": "c9da3c9dd9680835f78720ddb6c811c392900d0260b8a576ecceffe4acdbf143",
+      "script_names": []
+    },
+    {
+      "file": "packages/cli/package.json",
+      "status": "observed_not_executed",
+      "sha256": "ce2c2c99ee0cb235957e81a9ff8595b94ff062fcb326e5bf7487d019a3984567",
+      "script_names": [
+        "build"
+      ]
+    },
+    {
+      "file": "packages/core/package.json",
+      "status": "observed_not_executed",
+      "sha256": "2d3ebdcacae9d7f1f214b9adf64532975c356897c2d080a1fbdcfb8c60f3546b",
+      "script_names": []
+    },
+    {
+      "file": "packages/extractors/package.json",
+      "status": "observed_not_executed",
+      "sha256": "e8bdcd06437f43511f3f1c09e05983a1b9a3530e4376c87011789825c7c0e52b",
+      "script_names": []
+    },
+    {
+      "file": "packages/parser/package.json",
+      "status": "observed_not_executed",
+      "sha256": "2172965a7b323b2ebaa6ce6a934bbe767f8937b12f1ca91cdda71ebff2ec328e",
+      "script_names": []
+    },
+    {
+      "file": "packages/web/package.json",
+      "status": "observed_not_executed",
+      "sha256": "f4514442ad6a45c19dee80bfbde75dc2c89d3a96efad99175a64884f53a2e569",
+      "script_names": [
+        "dev",
+        "build",
+        "preview"
+      ]
+    }
+  ],
+  "ci_checks": [
+    {
+      "id": 119955878644,
+      "name": "Vercel Preview Comments",
+      "conclusion": "success",
+      "annotations_collected": 0
+    },
+    {
+      "id": 119955302671,
+      "name": "test (20.x)",
+      "conclusion": "success",
+      "annotations_collected": 0
+    },
+    {
+      "id": 119955302485,
+      "name": "test (22.x)",
+      "conclusion": "success",
+      "annotations_collected": 0
+    },
+    {
+      "id": 119955302079,
+      "name": "impact",
+      "conclusion": "failure",
+      "annotations_collected": 5
+    }
+  ],
+  "ci_evidence_gaps": [],
+  "hypotheses": [
+    {
+      "kind": "ci_failure",
+      "check_id": 119955302079,
+      "check": "impact",
+      "affected_paths": [],
+      "changed_paths_overlap": [],
+      "confidence": "observed_failure_not_root_cause",
+      "next_experiment": "Reproduce this check in an owner-approved environment and capture a failing test or trace before proposing a repair."
+    }
+  ],
+  "valid_failure_citations": 0,
+  "graph": {
+    "status": "context_available",
+    "source_sha": "5ce11468d631c2f40a46da213e115c2701d80ad6",
+    "mcp_tools": [
+      "codegraph_impact",
+      "codegraph_callers_callees"
+    ],
+    "citations": 6,
+    "can_authorize_repair": false
+  },
+  "execution_backend": "not_executed",
+  "gaps": [
+    "Repository-specific independent verification adapter is not configured.",
+    "No local dependency installation, application execution or full CI log download was performed.",
+    "Runtime traces, production logs and a reproducing experiment have not been collected."
+  ],
+  "scope": "Read-only source investigation at pinned commits. No PR freshness claim, candidate execution, agent invocation, merge, deployment or approval."
+}

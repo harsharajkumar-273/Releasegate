@@ -177,7 +177,7 @@ class Store:
             return result.rowcount==1
 
     def finish(self, job, token, status, report=None, error='', max_attempts=3):
-        if status not in ('passed','rejected','infrastructure_failed'):
+        if status not in ('passed','rejected','infrastructure_failed','needs_verification'):
             raise ValueError('Invalid terminal state')
         if len(json.dumps(report)) > 2_000_000:
             raise ValueError('Evidence exceeds budget')
@@ -187,6 +187,9 @@ class Store:
             if not row:
                 return False
             if status=='passed':
+                config=json.loads(db.execute('SELECT config FROM projects WHERE id=?',(row['project'],)).fetchone()['config'])
+                if config.get('target')=='repository':
+                    raise ValueError('Repository investigation has no independent execution adapter')
                 validation=(report or {}).get('validation',{})
                 if (any((report or {}).get(k)!=row[column] for k,column in
                         [('head_sha','head'),('base_sha','base'),('policy','policy')])
@@ -197,6 +200,10 @@ class Store:
                         or validation.get('before',{}).get('exit_code')!=1
                         or any(validation.get(k,{}).get('exit_code')!=0 for k in ('after','existing_tests','contracts'))):
                     raise ValueError('Cannot accept incomplete or unbound verification evidence')
+            if status=='needs_verification' and (any((report or {}).get(k)!=row[column] for k,column in
+                    [('head_sha','head'),('base_sha','base'),('policy','policy')]) or
+                    (report or {}).get('validation',{}).get('passed') is not False):
+                raise ValueError('Investigation evidence must be source-bound and unverified')
             self.event(db,job,status,error[:300])
             state=status
             delay=0

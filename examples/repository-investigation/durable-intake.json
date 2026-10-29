@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "checked_at": "2026-10-29T21:39:44.647758+00:00",
+  "repository": "harsharajkumar-273/checkout-release-recovery",
+  "pull_request": 1,
+  "source_sha": "04537ba7e2e1c9c035a54f4bfcaa77771fc0c104",
+  "base_sha": "f24169b2f2ce5544e4177ff7dffd11cf83d56f19",
+  "policy": "d73cbba6d021493b71b250057ace101edc6e97539ffabcc86f8583456fefca3b",
+  "status": "needs_verification",
+  "agent_client": {
+    "outcome": "needs_verification",
+    "ready_for_review": false,
+    "scope_projects": [
+      "product-investigation"
+    ],
+    "owner_metrics_denied": true
+  },
+  "duplicate_event_created_one_job": true,
+  "merge_allowed": false,
+  "audit_states": [
+    "queued",
+    "running",
+    "needs_verification"
+  ],
+  "execution_backend": "not_executed",
+  "status_publication_requested": false,
+  "scope": "Operator-submitted local HTTP request against a real GitHub PR, followed by the real Docker verifier. Not a GitHub-delivered webhook, new agent execution, merge, deployment, or enforced branch protection."
+}

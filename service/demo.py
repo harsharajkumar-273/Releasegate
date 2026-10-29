@@ -89,4 +89,4 @@ if __name__=='__main__':
         'duplicate_reused_job':result['duplicate_event_created_one_job'],
         'status_publication':result['job']['status_publication'],
         'merge_allowed_by_service':result['after']['merge_allowed'],'output':args.output},indent=2))
-    raise SystemExit(0 if result['job']['status'] in ('passed','rejected') else 1)
+    raise SystemExit(0 if result['job']['status'] in ('passed','rejected','needs_verification') else 1)

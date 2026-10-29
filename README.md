@@ -6,6 +6,9 @@ After submission, this branch adds a durable API and worker service that verifie
 agent PRs against independently controlled contracts, supports project-scoped client
 credentials, uses CodeGraph MCP for cited
 context, and publishes GitHub commit statuses. It preserves the frozen submission.
+[Repository-wide investigation beyond ASTs](docs/repository-investigation.md)
+combines source diffs, configuration and commit-specific CI evidence; generic
+repositories remain unverified until an independent execution adapter exists.
 [Run the service and inspect its real accepted/rejected drills](docs/verification-service.md).
 Required merge enforcement is pending GitHub private-repository plan support;
 the service never merges or deploys.

@@ -45,24 +45,32 @@ def command(args,cwd,env=None):
     return result.stdout
 
 
-def materialize(repository, sha, destination):
+def materialize(repository, sha, destination, inspection=False):
     data=command(['git','archive',sha],repository)
     if len(data)>25_000_000:raise InfrastructureError('Source archive exceeds budget')
+    skipped=[]
     with tarfile.open(fileobj=io.BytesIO(data)) as archive:
+        count=0
         for entry in archive:
+            count+=1
+            if count>10000:raise InfrastructureError('Source file count exceeds budget')
             path=PurePosixPath(entry.name)
             if path.is_absolute() or '..' in path.parts or '\\' in entry.name:
                 raise ValueError('Unsafe candidate path')
             if entry.isdir():continue
-            if not entry.isfile():raise ValueError('Candidate links/special files are not allowed')
-            if entry.size>2_000_000:raise ValueError('Candidate file exceeds budget')
+            if not entry.isfile() or entry.size>2_000_000:
+                if inspection:
+                    skipped.append(entry.name);continue
+                raise ValueError('Candidate links, special or oversized files are not allowed')
             target=destination/str(path)
             target.parent.mkdir(parents=True,exist_ok=True)
             target.write_bytes(archive.extractfile(entry).read())
+    return skipped
 
 
-def verify(job, config, codegraph_root=None):
-    target=get(config['target'])
+def verify(job, config, codegraph_root=None, github=None):
+    inspection=config['target']=='repository'
+    target=None if inspection else get(config['target'])
     with tempfile.TemporaryDirectory(prefix='verification-worker-') as directory:
         root=Path(directory)
         repo=root/'source.git';before=root/'baseline';after=root/'candidate'
@@ -77,12 +85,23 @@ def verify(job, config, codegraph_root=None):
             fetch_env['GH_TOKEN']=fetch_env['RECOVERY_GITHUB_TOKEN']
         command(prefix+['fetch','--quiet','--depth=1',url,job['base'],job['head']],root,env=fetch_env)
         context={'status':'not_configured','advisory_only':True}
-        if codegraph_root:
+        context_target=config.get('context_target') if inspection else target.file+'#'+target.function
+        if codegraph_root and context_target:
             from scripts.codegraph_context import build
             try:
-                context=build(repo,codegraph_root,target.file+'#'+target.function,job['head'])
+                context=build(repo,codegraph_root,context_target,job['head'])
             except (ValueError,OSError,subprocess.SubprocessError):
                 context={'status':'unavailable','advisory_only':True}
+        if inspection:
+            from service.repository import inspect
+            skipped=materialize(repo,job['base'],before,inspection=True)
+            skipped+=materialize(repo,job['head'],after,inspection=True)
+            ci=(github or GitHub()).evidence(config['repository'],job['head'])
+            diagnosis=inspect(before,after,job,ci,context,skipped)
+            return {'head_sha':job['head'],'base_sha':job['base'],'policy':job['policy'],
+                'validation':{'passed':False,'status':'needs_verification','backend':'not_executed',
+                              'reason':'Repository investigation requires an independent execution adapter.'},
+                'reasoning':context,'investigation':diagnosis}
         materialize(repo,job['base'],before)
         materialize(repo,job['head'],after)
         try:
@@ -127,8 +146,10 @@ def run_once(store, policies, github, execute=verify, codegraph_root=None, publi
         if publish:
             publish_pending(store,github)
         try:
-            report=execute(job,config,codegraph_root)
-            status='passed' if report['validation'].get('passed') is True else 'rejected'
+            report=(execute(job,config,codegraph_root,github=github) if execute is verify
+                    else execute(job,config,codegraph_root))
+            status=('needs_verification' if config['target']=='repository' else
+                    'passed' if report['validation'].get('passed') is True else 'rejected')
         except ValueError as exc:
             report={'head_sha':job['head'],'base_sha':job['base'],'policy':job['policy'],
                     'validation':{'passed':False,'reason':str(exc)[:200]}}

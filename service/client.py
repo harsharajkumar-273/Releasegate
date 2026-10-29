@@ -104,7 +104,7 @@ class VerificationClient:
             job=self.job(job_id,timeout=min(10,remaining))
             if job.get('id')!=job_id:raise ClientError('job_identity_mismatch')
             state=job.get('status')
-            if state not in ('queued','running','passed','rejected','stale','cancelled','infrastructure_failed'):
+            if state not in ('queued','running','passed','rejected','stale','cancelled','infrastructure_failed','needs_verification'):
                 raise ClientError('invalid_job_state')
             if state not in ('queued','running'):
                 remaining=deadline-time.monotonic()

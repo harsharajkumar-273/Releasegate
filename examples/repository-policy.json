@@ -1,0 +1,12 @@
+{
+  "projects": [
+    {
+      "id": "product-investigation",
+      "repository": "harsharajkumar-273/checkout-release-recovery",
+      "base_ref": "main",
+      "baseline_sha": "f24169b2f2ce5544e4177ff7dffd11cf83d56f19",
+      "target": "repository",
+      "context_target": "service/worker.py#verify"
+    }
+  ]
+}
