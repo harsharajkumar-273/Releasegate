@@ -3,7 +3,8 @@
 ## Private development: repair verification service
 
 After submission, this branch adds a durable API and worker service that verifies
-agent PRs against independently controlled contracts, uses CodeGraph MCP for cited
+agent PRs against independently controlled contracts, supports project-scoped client
+credentials, uses CodeGraph MCP for cited
 context, and publishes GitHub commit statuses. It preserves the frozen submission.
 [Run the service and inspect its real accepted/rejected drills](docs/verification-service.md).
 Required merge enforcement is pending GitHub private-repository plan support;

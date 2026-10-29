@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 from service.github import GitHub
 from service.policy import load
 from service.store import Store, Conflict
+from service.credentials import principal, read as read_grants
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -28,8 +29,20 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Length',str(len(raw)))
         self.end_headers();self.wfile.write(raw)
 
-    def authorized(self):
-        return hmac.compare_digest(self.headers.get('Authorization',''),'Bearer '+self.server.token)
+    def identity(self):
+        header=self.headers.get('Authorization','')
+        owner=principal(header,self.server.token,{'grants':[]})
+        if owner:return owner
+        try:
+            registry=(read_grants(self.server.grants_file,self.server.policies)
+                      if self.server.grants_file else {'grants':[]})
+        except (OSError,ValueError,TypeError,KeyError):
+            raise RuntimeError('Grant registry unavailable') from None
+        return principal(header,self.server.token,registry)
+
+    @staticmethod
+    def permitted(identity,project):
+        return identity['owner'] or project in identity['projects']
 
     def do_GET(self):self.dispatch(False)
     def do_POST(self):self.dispatch(True)
@@ -39,12 +52,16 @@ class Handler(BaseHTTPRequestHandler):
             path=urlsplit(self.path).path
             if not post and path=='/health':return self.reply(200,{'status':'ok'})
             if post and path=='/v1/webhooks/github':return self.webhook()
-            if not self.authorized():return self.reply(401,{'error':'Authentication required'})
-            if not post and path=='/v1/metrics':return self.reply(200,self.server.store.metrics())
+            identity=self.identity()
+            if identity is None:return self.reply(401,{'error':'Authentication required'})
+            if not post and path=='/v1/metrics':
+                if not identity['owner']:return self.reply(403,{'error':'Owner access required'})
+                return self.reply(200,self.server.store.metrics())
             match=re.fullmatch(r'/v1/projects/([A-Za-z0-9_-]+)/pulls/([1-9][0-9]{0,6})/(verify|decision)',path)
             if match:
                 project,number,action=match.groups();number=int(number)
                 if number>1000000:raise ValueError('Invalid PR number')
+                if not self.permitted(identity,project):raise KeyError('Unknown resource')
                 config=self.server.store.project(project)['config']
                 current=self.server.github.pull(config,number)
                 if not post and action=='decision':
@@ -58,6 +75,7 @@ class Handler(BaseHTTPRequestHandler):
             match=re.fullmatch('/v1/jobs/([0-9a-f]{32})',path)
             if not post and match:
                 job=self.server.store.get(match[1])
+                if not self.permitted(identity,job['project']):raise KeyError('Unknown resource')
                 job['status_publication']=self.server.store.publication_status(match[1])
                 return self.reply(200,job)
             return self.reply(404,{'error':'No such endpoint'})
@@ -104,11 +122,13 @@ class Handler(BaseHTTPRequestHandler):
 
 class Server(ThreadingHTTPServer):
     daemon_threads=True
-    def __init__(self,address,store,policies,github,token,secret):
+    def __init__(self,address,store,policies,github,token,secret,grants_file=None):
         if len(token)<32 or len(secret)<32:raise ValueError('Use independent random secrets of at least 32 characters')
         if hmac.compare_digest(token,secret):raise ValueError('API and webhook secrets must differ')
         self.store,self.policies,self.github=store,policies,github
         self.token,self.secret=token,secret
+        if grants_file:read_grants(grants_file,policies)
+        self.grants_file=grants_file
         self.slots=BoundedSemaphore(16)
         super().__init__(address,Handler)
 
@@ -128,10 +148,11 @@ if __name__=='__main__':
     parser.add_argument('--policy',required=True)
     parser.add_argument('--db',default='artifacts/service.sqlite3')
     parser.add_argument('--port',type=int,default=8090)
+    parser.add_argument('--client-grants',help='Owner-only hash registry for project-scoped agent tokens')
     args=parser.parse_args()
     policies=load(args.policy);store=Store(args.db)
     for name,row in policies.items():store.register(name,row['config'],row['policy'])
-    server=Server(('127.0.0.1',args.port),store,policies,GitHub(),os.environ['RECOVERY_API_TOKEN'],os.environ['RECOVERY_WEBHOOK_SECRET'])
+    server=Server(('127.0.0.1',args.port),store,policies,GitHub(),os.environ['RECOVERY_API_TOKEN'],os.environ['RECOVERY_WEBHOOK_SECRET'],args.client_grants)
     try:server.serve_forever()
     except KeyboardInterrupt:pass
     finally:server.server_close()

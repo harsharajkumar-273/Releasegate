@@ -35,7 +35,8 @@ An unavailable trusted reference sandbox is also an infrastructure failure.
 
 ## Run locally
 
-Requires Python 3.12+, Git, Docker with the verifier image available, and `gh`
+Requires macOS/Linux (POSIX permissions and locks), Python 3.12+, Git, Docker
+with the verifier image available, and `gh`
 authenticated for the configured private repository. No Python dependencies are
 required. Use an owner-controlled checkout and policy file outside agent control.
 
@@ -132,12 +133,12 @@ policy source must not be writable by candidate/repair processes.
 
 ## Connect an agent through the HTTP client
 
-The dependency-free `VerificationClient` uses only the service API token. It
+The dependency-free `VerificationClient` uses only a service API token. It
 does not load GitHub credentials, open the queue database, execute evidence,
 invoke a model or publish a repair. Run it in the trusted orchestration process;
-keep its token out of candidate containers and untrusted prompt text. This is
-the same single-owner token as the API, not a separate per-agent authorization
-system. Hosted installations still need scoped identities.
+keep its token out of candidate containers and untrusted prompt text. Use a
+project-scoped client credential rather than handing the owner token to an agent.
+Hosted installations still need a production identity provider and tenant controls.
 
 ```python
 from service.client import VerificationClient
@@ -176,9 +177,68 @@ output. The client refuses redirects, credential-bearing endpoint URLs, and
 plaintext remote endpoints. For an HTTPS installation, supply `--endpoint`
 before the subcommand. No external service is hosted by this change.
 
+### Issue and revoke project-scoped client credentials
+
+Owner credentials, project-scoped agent credentials, and the GitHub webhook secret
+are separate authorities. A scoped credential can submit verification requests,
+read decisions and inspect jobs for its explicit projects. It cannot access owner
+metrics, other projects' job IDs or webhook authority. There is no HTTP endpoint
+to create credentials or change grants.
+
+From an owner-controlled terminal, issue a credential before starting the API:
+
+```sh
+python3 -m service.credentials --policy examples/service-policy.json \
+  --registry artifacts/client-grants.json issue --id checkout-agent \
+  --project checkout-demo --env-file artifacts/checkout-agent.env
+```
+
+This writes a random token to a new owner-only env file and only its SHA-256 hash
+to the owner-only registry. It never prints the token or overwrites an existing
+env file. Both paths above are in ignored `artifacts/`. Keep them outside Git and
+outside agent/candidate source trees. Registry changes are locked, atomic and
+flushed to disk. Grants must name registered projects; wildcard scopes are refused.
+Repeat `--project` to explicitly authorize more than one project.
+
+Start the API in the owner terminal with its independent owner and webhook
+secrets, adding the registry option to the earlier command:
+
+```sh
+python3 -m service.api --policy examples/service-policy.json \
+  --client-grants artifacts/client-grants.json
+```
+
+In the trusted client/orchestration terminal, load only the scoped credential:
+
+```sh
+source artifacts/checkout-agent.env
+python3 -m service.client submit --project checkout-demo --pull 2 \
+  --key scoped-incident-001
+```
+
+Do not source that file in the owner API terminal: it uses the same client env
+variable name and would replace the owner token. The worker needs its own trusted
+GitHub identity and no agent token.
+
+To revoke a credential locally:
+
+```sh
+python3 -m service.credentials --policy examples/service-policy.json \
+  --registry artifacts/client-grants.json revoke --id checkout-agent
+```
+
+The API reloads grants on each scoped request; revocation needs no restart and
+affects subsequent requests. It does not cancel jobs or requests already accepted.
+Delete the revoked env file when no longer needed. Issue a new ID/file to rotate a
+credential. A corrupt, missing or overly permissive registry fails closed for scoped
+clients; the separate owner token remains usable for diagnosis while the server
+is running. Invalid registries prevent startup. This is project-level isolation
+for a single-owner service, not per-user RBAC, per-PR permissions or tenant quotas.
+
 ## Reproduce the integration drills
 
-Each command starts a temporary authenticated local API, uses the agent-facing
+Each command starts a temporary authenticated local API, issues a project-scoped
+credential, verifies that it cannot access owner metrics, and uses the agent-facing
 client to send the request twice,
 runs the real Docker worker against the existing private PR, checks the decision,
 and saves a report plus SQLite audit database. `--publish-status` writes an actual
@@ -233,7 +293,7 @@ platform. SQLite has an active-queue cap but no automatic historical retention;
 back up/prune it under operator control. The local Git/CodeGraph parsers run on
 the trusted host and are not isolated for arbitrary hostile repositories. Before
 hosting for third parties, isolate source parsing/fetching, implement per-project
-authorization and retention, and replace local owner credentials with a narrowly
+identity/tenant administration, abuse quotas and retention, and replace local owner credentials with a narrowly
 scoped installation identity. CodeGraph results remain advisory even when
 unavailable or incomplete; they never reduce the full verification suite.
 

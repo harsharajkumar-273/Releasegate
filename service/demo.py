@@ -10,7 +10,8 @@ import secrets
 import tempfile
 from threading import Thread
 from service.api import Server
-from service.client import VerificationClient
+from service.client import VerificationClient, ClientError
+from service.credentials import issue
 from service.github import GitHub, status_context
 from service.policy import load
 from service.store import Store
@@ -28,10 +29,17 @@ def demonstrate(policy_path, project, number, output, codegraph_root=None, publi
         store=Store(Path(directory)/'state.db')
         for name,row in policies.items():store.register(name,row['config'],row['policy'])
         token,secret=secrets.token_hex(32),secrets.token_hex(32)
-        server=Server(('127.0.0.1',0),store,policies,github,token,secret)
+        registry=Path(directory)/'grants.json';env_file=Path(directory)/'client.env'
+        issue(registry,env_file,'drill-agent',[project],set(policies))
+        client_token=env_file.read_text().strip().split('=',1)[1]
+        server=Server(('127.0.0.1',0),store,policies,github,token,secret,registry)
         thread=Thread(target=server.serve_forever,daemon=True);thread.start()
-        client=VerificationClient(f'http://127.0.0.1:{server.server_port}',token)
+        client=VerificationClient(f'http://127.0.0.1:{server.server_port}',client_token)
         try:
+            try:client.request('/v1/metrics')
+            except ClientError as exc:
+                if exc.status!=403:raise
+            else:raise AssertionError('Scoped client unexpectedly has owner access')
             first=client.submit(project,number,'drill-verify')
             duplicate=client.submit(project,number,'drill-verify')
             assert duplicate['duplicate'] and first['job_id']==duplicate['job_id']
@@ -52,7 +60,8 @@ def demonstrate(policy_path, project, number, output, codegraph_root=None, publi
                 'duplicate_event_created_one_job':True,'before':before,'after':decision,
                 'job':job,'status_publication_requested':publish,
                 'agent_client':{'outcome':client_result['outcome'],
-                                'ready_for_review':client_result['ready_for_review']},
+                                'ready_for_review':client_result['ready_for_review'],
+                                'scope_projects':[project],'owner_metrics_denied':True},
                 'required_status_context':status_context(policies[project]['policy']),
                 'scope':'Operator-submitted local HTTP request against a real GitHub PR, followed by the real Docker verifier. Not a GitHub-delivered webhook, new agent execution, merge, deployment, or enforced branch protection.'}
             output.write_text(json.dumps(result,indent=2))
