@@ -5,6 +5,7 @@ from pathlib import Path
 import selectors
 import subprocess
 import tempfile
+from scripts.resource_limits import limited
 import time
 
 TOOLS = ('codegraph_impact', 'codegraph_callers_callees')
@@ -16,7 +17,7 @@ class CodeGraphMCP:
         self.serial = 0
         self.buffer = b''
         self.errors = tempfile.TemporaryFile()
-        self.process = subprocess.Popen(command, cwd=root, stdin=subprocess.PIPE,
+        self.process = subprocess.Popen(limited(command), cwd=root, stdin=subprocess.PIPE,
             stdout=subprocess.PIPE, stderr=self.errors, bufsize=0,
             env={'PATH':os.environ.get('PATH',''), 'HOME':str(root)})
 

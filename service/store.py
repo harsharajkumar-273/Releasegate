@@ -139,6 +139,10 @@ class Store:
                     db.execute("UPDATE jobs SET status='queued',token=NULL,report=NULL,error=NULL,attempts=0,available=?,updated=? WHERE id=?",(now,now,job))
                     self.event(db,job,'queued','reopened or returned to prior head; fresh run required')
             else:
+                limit = config.get('max_queued', 25)
+                if active and db.execute("SELECT count(*) FROM jobs WHERE project=? AND status IN ('queued','running')",
+                                         (project,)).fetchone()[0] >= limit:
+                    raise Conflict('Project queue capacity reached; retry after queued jobs finish')
                 job = uuid4().hex
                 state = 'queued' if active else 'stale'
                 db.execute('INSERT INTO jobs(id,project,number,head,base,policy,status,available,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)',

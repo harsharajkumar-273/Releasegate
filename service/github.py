@@ -20,12 +20,19 @@ class ProviderError(OSError):
         super().__init__('GitHub provider: '+category)
 
 
+def allow_cli_token():
+    return os.environ.get('RECOVERY_ALLOW_GH_CLI')=='1'
+
+
 class GitHub:
     def __init__(self):
         self.token=os.environ.get('RECOVERY_GITHUB_TOKEN')
-        if not self.token:
+        if not self.token and allow_cli_token():
+            # Explicit local-development opt-in only: the CLI token is usually broader than needed.
             self.token=subprocess.check_output(['gh','auth','token'],text=True,timeout=10,stderr=subprocess.DEVNULL).strip()
-        if not self.token:raise ValueError('Trusted GitHub credentials unavailable')
+        if not self.token:
+            raise ValueError('Set RECOVERY_GITHUB_TOKEN to a fine-grained token (Pull requests: read, '
+                             'Contents: read, Commit statuses: write). RECOVERY_ALLOW_GH_CLI=1 opts into the gh CLI for local development only.')
         self.open=build_opener(NoRedirect()).open
 
     def request(self, repository, suffix, data=None, method=None):

@@ -15,7 +15,7 @@ from scripts.adversarial_verify import attack
 from scripts.targets import get
 from service.store import Store
 from service.policy import load
-from service.github import GitHub, ProviderError
+from service.github import GitHub, ProviderError, allow_cli_token
 
 
 class InfrastructureError(RuntimeError):pass
@@ -77,12 +77,13 @@ def verify(job, config, codegraph_root=None, github=None):
         before.mkdir();after.mkdir()
         command(['git','init','--bare','--quiet',str(repo)],root)
         url='https://github.com/'+config['repository']+'.git'
-        prefix=['git','-c','core.hooksPath=/dev/null','-c','credential.helper=',
-                '-c','credential.helper=!gh auth git-credential','-C',str(repo)]
-        # git arguments are fixed by trusted policy and validated commit identities.
-        fetch_env=dict(os.environ)
-        if fetch_env.get('RECOVERY_GITHUB_TOKEN'):
-            fetch_env['GH_TOKEN']=fetch_env['RECOVERY_GITHUB_TOKEN']
+        token=os.environ.get('RECOVERY_GITHUB_TOKEN')
+        helper=['-c','credential.helper=!gh auth git-credential'] if token or allow_cli_token() else []
+        prefix=['git','-c','core.hooksPath=/dev/null','-c','credential.helper=',*helper,'-C',str(repo)]
+        # git arguments are fixed by trusted policy and validated commit identities. The fetch
+        # sees only what it needs: never the API token, webhook secret or grant registry path.
+        fetch_env={'PATH':os.environ.get('PATH',''),'HOME':os.environ.get('HOME',''),'GIT_TERMINAL_PROMPT':'0'}
+        if token:fetch_env['GH_TOKEN']=token
         command(prefix+['fetch','--quiet','--depth=1',url,job['base'],job['head']],root,env=fetch_env)
         context={'status':'not_configured','advisory_only':True}
         context_target=config.get('context_target') if inspection else target.file+'#'+target.function

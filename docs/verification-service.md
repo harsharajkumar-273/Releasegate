@@ -308,3 +308,51 @@ freshness without webhook delivery, isolated projects/policies, concurrent claim
 lease recovery and fencing, durable status retries, malformed requests, provider
 outages, forged/incomplete reports and preservation of existing merge protections.
 
+
+## Operating limits and hardening
+
+**Who can trigger execution.** A signed webhook runs a PR's code in Docker, so a public
+repository needs limits. Per project in the policy file:
+
+- `allowed_authors` (optional list of GitHub logins): webhook events from anyone else are
+  acknowledged and ignored (`author_not_allowed`) and never queued. An owner or a project
+  grant can still request verification explicitly. Close events are always processed.
+- `max_queued` (optional, default 25, max 1000): new jobs beyond this many queued or running
+  jobs for the project return HTTP 409. Re-submitting an existing head never counts twice.
+  A global cap of 10,000 queued jobs still applies.
+
+Both settings are part of the policy fingerprint.
+
+**GitHub credentials.** Set `RECOVERY_GITHUB_TOKEN` to a fine-grained token limited to the
+registered repositories with Pull requests: read, Contents: read and Commit statuses: write
+(plus Administration: write only while running `service.configure_check --apply`). The service
+no longer falls back to the `gh` CLI session; `RECOVERY_ALLOW_GH_CLI=1` opts back in for local
+development only. The source fetch runs with a minimal environment: it never receives the API
+token, webhook secret or grant registry location.
+
+**Required status name and rotation.** The check name is `recovery/verify/<first 16 hex of the
+policy fingerprint>`. The fingerprint now covers only files that can change a verdict
+(`scripts/validate_repair.py`, `adversarial_verify.py`, `dynamic_target.py`, `targets.py`,
+`app/verifier.py`, `service/worker.py`, `store.py`, `policy.py`, `github.py`, and `targets/`).
+Editing the API, client, credentials, demos, investigation or reporting code does not rename it.
+When a verdict-deciding file or a policy entry does change:
+
+1. Restart the API and worker with the new policy (old queued jobs become stale).
+2. `curl -H "Authorization: Bearer $RECOVERY_API_TOKEN" http://127.0.0.1:8090/v1/policies`
+   shows each project's current `required_context`.
+3. `python3 -m service.configure_check --policy P --project ID --apply --retire-old` adds the
+   new required context and removes superseded `recovery/verify/*` contexts. Without
+   `--retire-old` old contexts stay required and block every new head. Other required checks
+   are preserved. Re-run verification for open PRs.
+
+**Webhooks.** JSON and `application/x-www-form-urlencoded` deliveries are both accepted; the
+signature always covers the raw body, and a form body must contain only `payload`.
+
+**Diagnosing 503s.** Unexpected failures return `error_id`. The service prints one JSON line
+to stderr with the same `error_id`, the exception class and, for provider failures, the HTTP
+status or safe category. Messages, URLs and credentials are never logged.
+
+**CodeGraph.** The graph tool still parses a filtered, source-only snapshot, but now starts under
+hard limits (CPU seconds, written file size, open files, no core dumps; `scripts/resource_limits.py`).
+Memory is not capped because Node reserves large address ranges, and it still runs on the host,
+not in Docker: treat it as a parser of untrusted input and keep it unprivileged.

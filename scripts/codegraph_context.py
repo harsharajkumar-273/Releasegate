@@ -9,6 +9,7 @@ import re
 import subprocess
 import tarfile
 import tempfile
+from scripts.resource_limits import limited
 
 ENGINE_SHA = '239da5da293bab031cb88687d1ffe9b7a4516050'
 MAX_BYTES = 20_000_000
@@ -59,7 +60,7 @@ def snapshot(repo, revision, destination):
 def engine(command, root):
     env = {'PATH': os.environ.get('PATH', ''), 'HOME': str(root)}
     with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
-        result = subprocess.run(command, cwd=root, env=env, stdout=out, stderr=err,
+        result = subprocess.run(limited(command), cwd=root, env=env, stdout=out, stderr=err,
                                 timeout=120, check=False)
         if result.returncode:
             raise ValueError('CodeGraph failed; context is unavailable, not a passing verdict')
