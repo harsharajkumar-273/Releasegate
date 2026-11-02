@@ -101,7 +101,11 @@ class VerificationClient:
             remaining=deadline-time.monotonic()
             if remaining<=0:
                 return {'outcome':'timed_out','ready_for_review':False,'job_id':job_id}
-            job=self.job(job_id,timeout=min(10,remaining))
+            try:job=self.job(job_id,timeout=min(10,remaining))
+            except ClientError as exc:
+                if exc.code=='transport_unavailable' and time.monotonic()>=deadline:
+                    return {'outcome':'timed_out','ready_for_review':False,'job_id':job_id}
+                raise
             if job.get('id')!=job_id:raise ClientError('job_identity_mismatch')
             state=job.get('status')
             if state not in ('queued','running','passed','rejected','stale','cancelled','infrastructure_failed','needs_verification'):
@@ -112,7 +116,11 @@ class VerificationClient:
                     return {'outcome':'timed_out','ready_for_review':False,'job_id':job_id}
                 # A cached green job is insufficient: always ask the service for
                 # its remote-fresh decision and bind it to this exact job/source.
-                current=self.decision(job.get('project'),job.get('number'),timeout=min(30,remaining))
+                try:current=self.decision(job.get('project'),job.get('number'),timeout=min(30,remaining))
+                except ClientError as exc:
+                    if exc.code=='transport_unavailable' and time.monotonic()>=deadline:
+                        return {'outcome':'timed_out','ready_for_review':False,'job_id':job_id}
+                    raise
                 bound=(current.get('job_id')==job_id and
                        all(job.get(a) is not None and job.get(a)==current.get(b)
                            for a,b in [('project','project'),('number','pull_request'),

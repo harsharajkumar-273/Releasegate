@@ -2,6 +2,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 import time
 import unittest
+from unittest.mock import patch
 from urllib.error import HTTPError, URLError
 from service.client import VerificationClient, ClientError
 from tests import test_service_api as api
@@ -95,6 +96,13 @@ class ClientIntegrationTests(unittest.TestCase):
 
 
 class ClientTransportTests(unittest.TestCase):
+    def test_transport_timeout_at_wait_deadline_is_reported_as_timed_out(self):
+        client=VerificationClient(token='a'*40)
+        client.job=lambda *a,**k:(_ for _ in ()).throw(ClientError('transport_unavailable'))
+        with patch('service.client.time.monotonic',side_effect=[100,100,101]):
+            result=client.wait('b'*32,timeout=1)
+        self.assertEqual(result['outcome'],'timed_out');self.assertFalse(result['ready_for_review'])
+
     def test_client_rejects_plaintext_remote_or_credential_bearing_origins(self):
         for origin in ['http://example.com','https://user:password@example.com',
                        'https://example.com/path','https://example.com?token=secret',

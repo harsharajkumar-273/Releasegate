@@ -9,6 +9,9 @@ context, and publishes GitHub commit statuses. It preserves the frozen submissio
 [Repository-wide investigation beyond ASTs](docs/repository-investigation.md)
 combines source diffs, configuration and commit-specific CI evidence; generic
 repositories remain unverified until an independent execution adapter exists.
+[Runnable duplicate-order investigation](docs/webhook-idempotency.md) links route,
+handler, SQL transaction and uniqueness observations to retry/concurrency probes.
+[Reading path](docs/learning-path.md) explains the concepts with hands-on exercises.
 [Run the service and inspect its real accepted/rejected drills](docs/verification-service.md).
 Required merge enforcement is pending GitHub private-repository plan support;
 the service never merges or deploys.

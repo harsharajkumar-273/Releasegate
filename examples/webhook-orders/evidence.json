@@ -1,0 +1,856 @@
+{
+  "schema_version": 1,
+  "checked_at": "2026-11-02T17:06:03.019267+00:00",
+  "engine": {
+    "probe_sha256": "3d236fd610bad96590fcfdb7febec910ce17b60d240274aedd4248aee838d2b0",
+    "crosslayer_sha256": "e5d44a82d929ca215d2009350278175863edde98a2f1ead104bf1fe81a259595",
+    "runner_sha256": "4f4f842f128dab78dcd2bdb6cc6ba1e4caf56c9ddabea87cd7d9ed64d4dace14"
+  },
+  "backend": "docker",
+  "status": "differential_experiment_complete",
+  "fail_before_pass_after": true,
+  "can_authorize_repair": false,
+  "ready_for_review": false,
+  "hypotheses": [
+    {
+      "id": "delivery_deduplication",
+      "supporting_cases": [
+        "duplicate_delivery",
+        "lost_response_retry",
+        "concurrent_duplicate_delivery"
+      ],
+      "baseline_failure_observed": true,
+      "candidate_cases_passed": true,
+      "status": "supported_in_controlled_experiment",
+      "disproof_condition": "The baseline satisfies these invariants, or the candidate still violates them."
+    },
+    {
+      "id": "business_order_identity",
+      "supporting_cases": [
+        "same_order_different_event",
+        "business_order_conflict"
+      ],
+      "baseline_failure_observed": true,
+      "candidate_cases_passed": true,
+      "status": "supported_in_controlled_experiment",
+      "disproof_condition": "The baseline satisfies these invariants, or the candidate still violates them."
+    },
+    {
+      "id": "atomic_order_and_delivery_transaction",
+      "supporting_cases": [
+        "crash_then_retry"
+      ],
+      "baseline_failure_observed": true,
+      "candidate_cases_passed": true,
+      "status": "supported_in_controlled_experiment",
+      "disproof_condition": "The baseline satisfies these invariants, or the candidate still violates them."
+    },
+    {
+      "id": "database_business_uniqueness",
+      "supporting_cases": [
+        "database_business_uniqueness"
+      ],
+      "baseline_failure_observed": true,
+      "candidate_cases_passed": true,
+      "status": "supported_in_controlled_experiment",
+      "disproof_condition": "The baseline satisfies these invariants, or the candidate still violates them."
+    },
+    {
+      "id": "payload_binding",
+      "supporting_cases": [
+        "payload_conflict"
+      ],
+      "baseline_failure_observed": true,
+      "candidate_cases_passed": true,
+      "status": "supported_in_controlled_experiment",
+      "disproof_condition": "The baseline satisfies these invariants, or the candidate still violates them."
+    }
+  ],
+  "causal_limits": "The controlled repair changes both handler and schema. These probes test invariants; they do not isolate a single change as the universal cause of a production incident.",
+  "scope": "Owner-selected controlled webhook/SQLite experiment. No live HTTP provider, production trace, agent repair, merge or deployment. Passing does not authorize a generic repository.",
+  "baseline": {
+    "source_fingerprint": "e58df2f54788ffeaacc992ae47fab936641afca5bd87942ff54221e67985cd2a",
+    "source_unchanged": true,
+    "graph_nodes": [
+      {
+        "id": "handler.py:7:function:process_delivery",
+        "kind": "function",
+        "label": "process_delivery",
+        "file": "handler.py",
+        "line": 7,
+        "file_sha256": "21e7f87f9c312c5881c9d81c90fee520e08114c005209386579a01864e19c9e9",
+        "source_identity": "e58df2f54788ffeaacc992ae47fab936641afca5bd87942ff54221e67985cd2a",
+        "evidence": "static_observation"
+      },
+      {
+        "id": "handler.py:12:sql_statement:INSERT INTO orders(account_id, order_key, amount_cents) VALUES (?, ?, ?)",
+        "kind": "sql_statement",
+        "label": "INSERT INTO orders(account_id, order_key, amount_cents) VALUES (?, ?, ?)",
+        "file": "handler.py",
+        "line": 12,
+        "file_sha256": "21e7f87f9c312c5881c9d81c90fee520e08114c005209386579a01864e19c9e9",
+        "source_identity": "e58df2f54788ffeaacc992ae47fab936641afca5bd87942ff54221e67985cd2a",
+        "evidence": "static_observation",
+        "table_reference": "orders"
+      },
+      {
+        "id": "handler.py:17:sql_statement:INSERT INTO deliveries(account_id, event_id, payload_digest, order_id) VALUES (?, ?, ?, ?)",
+        "kind": "sql_statement",
+        "label": "INSERT INTO deliveries(account_id, event_id, payload_digest, order_id) VALUES (?, ?, ?, ?)",
+        "file": "handler.py",
+        "line": 17,
+        "file_sha256": "21e7f87f9c312c5881c9d81c90fee520e08114c005209386579a01864e19c9e9",
+        "source_identity": "e58df2f54788ffeaacc992ae47fab936641afca5bd87942ff54221e67985cd2a",
+        "evidence": "static_observation",
+        "table_reference": "deliveries"
+      },
+      {
+        "id": "handler.py:25:route:/webhooks/order-paid",
+        "kind": "route",
+        "label": "/webhooks/order-paid",
+        "file": "handler.py",
+        "line": 25,
+        "file_sha256": "21e7f87f9c312c5881c9d81c90fee520e08114c005209386579a01864e19c9e9",
+        "source_identity": "e58df2f54788ffeaacc992ae47fab936641afca5bd87942ff54221e67985cd2a",
+        "evidence": "static_observation"
+      },
+      {
+        "id": "schema.sql:1:table:orders",
+        "kind": "table",
+        "label": "orders",
+        "file": "schema.sql",
+        "line": 1,
+        "file_sha256": "70aac8ac03c404d6b2a8136b109db04efe306ddae0fc3c46cb1cab79fc4d9996",
+        "source_identity": "e58df2f54788ffeaacc992ae47fab936641afca5bd87942ff54221e67985cd2a",
+        "evidence": "static_observation"
+      },
+      {
+        "id": "schema.sql:7:table:deliveries",
+        "kind": "table",
+        "label": "deliveries",
+        "file": "schema.sql",
+        "line": 7,
+        "file_sha256": "70aac8ac03c404d6b2a8136b109db04efe306ddae0fc3c46cb1cab79fc4d9996",
+        "source_identity": "e58df2f54788ffeaacc992ae47fab936641afca5bd87942ff54221e67985cd2a",
+        "evidence": "static_observation"
+      }
+    ],
+    "graph_edges": [
+      {
+        "from": "handler.py:7:function:process_delivery",
+        "to": "handler.py:12:sql_statement:INSERT INTO orders(account_id, order_key, amount_cents) VALUES (?, ?, ?)",
+        "kind": "contains_sql",
+        "confidence": "literal_in_function"
+      },
+      {
+        "from": "handler.py:7:function:process_delivery",
+        "to": "handler.py:17:sql_statement:INSERT INTO deliveries(account_id, event_id, payload_digest, order_id) VALUES (?, ?, ?, ?)",
+        "kind": "contains_sql",
+        "confidence": "literal_in_function"
+      },
+      {
+        "from": "handler.py:25:route:/webhooks/order-paid",
+        "to": "handler.py:7:function:process_delivery",
+        "kind": "declares_handler",
+        "confidence": "literal_route_mapping"
+      },
+      {
+        "from": "handler.py:12:sql_statement:INSERT INTO orders(account_id, order_key, amount_cents) VALUES (?, ?, ?)",
+        "to": "schema.sql:1:table:orders",
+        "kind": "references_table",
+        "confidence": "table_name_match_not_database_resolution"
+      },
+      {
+        "from": "handler.py:17:sql_statement:INSERT INTO deliveries(account_id, event_id, payload_digest, order_id) VALUES (?, ?, ?, ?)",
+        "to": "schema.sql:7:table:deliveries",
+        "kind": "references_table",
+        "confidence": "table_name_match_not_database_resolution"
+      }
+    ],
+    "cases": [
+      {
+        "name": "duplicate_delivery",
+        "passed": false,
+        "delivery_attempts": 2,
+        "observed": {
+          "orders": 2,
+          "deliveries": 2,
+          "orphans": 0
+        },
+        "after_retry_orders": null,
+        "after_retry_deliveries": null,
+        "database_rejected_duplicate": null,
+        "outcome_types": [
+          "ok",
+          "ok"
+        ]
+      },
+      {
+        "name": "lost_response_retry",
+        "passed": false,
+        "delivery_attempts": 2,
+        "observed": {
+          "orders": 2,
+          "deliveries": 2,
+          "orphans": 0
+        },
+        "after_retry_orders": null,
+        "after_retry_deliveries": null,
+        "database_rejected_duplicate": null,
+        "outcome_types": [
+          "ok",
+          "ok"
+        ]
+      },
+      {
+        "name": "concurrent_duplicate_delivery",
+        "passed": false,
+        "delivery_attempts": 6,
+        "observed": {
+          "orders": 6,
+          "deliveries": 6,
+          "orphans": 0
+        },
+        "after_retry_orders": null,
+        "after_retry_deliveries": null,
+        "database_rejected_duplicate": null,
+        "outcome_types": [
+          "ok",
+          "ok",
+          "ok",
+          "ok",
+          "ok",
+          "ok"
+        ]
+      },
+      {
+        "name": "same_order_different_event",
+        "passed": false,
+        "delivery_attempts": 2,
+        "observed": {
+          "orders": 2,
+          "deliveries": 2,
+          "orphans": 0
+        },
+        "after_retry_orders": null,
+        "after_retry_deliveries": null,
+        "database_rejected_duplicate": null,
+        "outcome_types": [
+          "ok",
+          "ok"
+        ]
+      },
+      {
+        "name": "payload_conflict",
+        "passed": false,
+        "delivery_attempts": 2,
+        "observed": {
+          "orders": 2,
+          "deliveries": 2,
+          "orphans": 0
+        },
+        "after_retry_orders": null,
+        "after_retry_deliveries": null,
+        "database_rejected_duplicate": null,
+        "outcome_types": [
+          "ok",
+          "ok"
+        ]
+      },
+      {
+        "name": "business_order_conflict",
+        "passed": false,
+        "delivery_attempts": 2,
+        "observed": {
+          "orders": 2,
+          "deliveries": 2,
+          "orphans": 0
+        },
+        "after_retry_orders": null,
+        "after_retry_deliveries": null,
+        "database_rejected_duplicate": null,
+        "outcome_types": [
+          "ok",
+          "ok"
+        ]
+      },
+      {
+        "name": "crash_then_retry",
+        "passed": false,
+        "delivery_attempts": 2,
+        "observed": {
+          "orders": 1,
+          "deliveries": 0,
+          "orphans": 1
+        },
+        "after_retry_orders": 2,
+        "after_retry_deliveries": 1,
+        "database_rejected_duplicate": null,
+        "outcome_types": [
+          "RuntimeError",
+          "ok"
+        ]
+      },
+      {
+        "name": "account_isolation",
+        "passed": true,
+        "delivery_attempts": 2,
+        "observed": {
+          "orders": 2,
+          "deliveries": 2,
+          "orphans": 0
+        },
+        "after_retry_orders": null,
+        "after_retry_deliveries": null,
+        "database_rejected_duplicate": null,
+        "outcome_types": [
+          "ok",
+          "ok"
+        ]
+      },
+      {
+        "name": "distinct_orders",
+        "passed": true,
+        "delivery_attempts": 2,
+        "observed": {
+          "orders": 2,
+          "deliveries": 2,
+          "orphans": 0
+        },
+        "after_retry_orders": null,
+        "after_retry_deliveries": null,
+        "database_rejected_duplicate": null,
+        "outcome_types": [
+          "ok",
+          "ok"
+        ]
+      },
+      {
+        "name": "database_business_uniqueness",
+        "passed": false,
+        "delivery_attempts": 1,
+        "observed": {
+          "orders": 2,
+          "deliveries": 1,
+          "orphans": 1
+        },
+        "after_retry_orders": null,
+        "after_retry_deliveries": null,
+        "database_rejected_duplicate": false,
+        "outcome_types": [
+          "ok"
+        ]
+      }
+    ],
+    "duplicate_delivery_chain": {
+      "scenario": "duplicate_delivery",
+      "source_fingerprint": "e58df2f54788ffeaacc992ae47fab936641afca5bd87942ff54221e67985cd2a",
+      "route_handler_links": [
+        {
+          "route": "handler.py:25:route:/webhooks/order-paid",
+          "handler": "handler.py:7:function:process_delivery",
+          "confidence": "literal_route_mapping"
+        }
+      ],
+      "transaction_source_nodes": [],
+      "transaction_statements_observed": [],
+      "constraint_source_nodes": [],
+      "database_unique_indexes_observed": {
+        "orders": [],
+        "deliveries": []
+      },
+      "delivery_attempts_observed": 2,
+      "event_ids": [
+        "event-0dc1bf2b1d1cb359",
+        "event-0dc1bf2b1d1cb359"
+      ],
+      "database_state_observed": {
+        "orders": 2,
+        "deliveries": 2,
+        "orphans": 0
+      },
+      "case_passed": false,
+      "limits": "Source links are static observations. SQL trace and database state are observations from this controlled adapter, not production telemetry or universal causal proof."
+    }
+  },
+  "candidate": {
+    "source_fingerprint": "024c798b762bfe0340931725546902ef242ebd89e0e283e99dcdcd2202c2f431",
+    "source_unchanged": true,
+    "graph_nodes": [
+      {
+        "id": "handler.py:7:function:process_delivery",
+        "kind": "function",
+        "label": "process_delivery",
+        "file": "handler.py",
+        "line": 7,
+        "file_sha256": "68a742aeff2919503f1ed01ebb27ec3fd74d8abcfecae539091d250727277586",
+        "source_identity": "024c798b762bfe0340931725546902ef242ebd89e0e283e99dcdcd2202c2f431",
+        "evidence": "static_observation"
+      },
+      {
+        "id": "handler.py:12:sql_statement:BEGIN IMMEDIATE",
+        "kind": "transaction_statement",
+        "label": "BEGIN IMMEDIATE",
+        "file": "handler.py",
+        "line": 12,
+        "file_sha256": "68a742aeff2919503f1ed01ebb27ec3fd74d8abcfecae539091d250727277586",
+        "source_identity": "024c798b762bfe0340931725546902ef242ebd89e0e283e99dcdcd2202c2f431",
+        "evidence": "static_observation"
+      },
+      {
+        "id": "handler.py:35:sql_statement:INSERT INTO deliveries(account_id, event_id, payload_digest, order_id) VALUES (?, ?, ?, ?)",
+        "kind": "sql_statement",
+        "label": "INSERT INTO deliveries(account_id, event_id, payload_digest, order_id) VALUES (?, ?, ?, ?)",
+        "file": "handler.py",
+        "line": 35,
+        "file_sha256": "68a742aeff2919503f1ed01ebb27ec3fd74d8abcfecae539091d250727277586",
+        "source_identity": "024c798b762bfe0340931725546902ef242ebd89e0e283e99dcdcd2202c2f431",
+        "evidence": "static_observation",
+        "table_reference": "deliveries"
+      },
+      {
+        "id": "handler.py:38:sql_statement:COMMIT",
+        "kind": "transaction_statement",
+        "label": "COMMIT",
+        "file": "handler.py",
+        "line": 38,
+        "file_sha256": "68a742aeff2919503f1ed01ebb27ec3fd74d8abcfecae539091d250727277586",
+        "source_identity": "024c798b762bfe0340931725546902ef242ebd89e0e283e99dcdcd2202c2f431",
+        "evidence": "static_observation"
+      },
+      {
+        "id": "handler.py:19:sql_statement:COMMIT",
+        "kind": "transaction_statement",
+        "label": "COMMIT",
+        "file": "handler.py",
+        "line": 19,
+        "file_sha256": "68a742aeff2919503f1ed01ebb27ec3fd74d8abcfecae539091d250727277586",
+        "source_identity": "024c798b762bfe0340931725546902ef242ebd89e0e283e99dcdcd2202c2f431",
+        "evidence": "static_observation"
+      },
+      {
+        "id": "handler.py:27:sql_statement:INSERT INTO orders(account_id, order_key, amount_cents) VALUES (?, ?, ?)",
+        "kind": "sql_statement",
+        "label": "INSERT INTO orders(account_id, order_key, amount_cents) VALUES (?, ?, ?)",
+        "file": "handler.py",
+        "line": 27,
+        "file_sha256": "68a742aeff2919503f1ed01ebb27ec3fd74d8abcfecae539091d250727277586",
+        "source_identity": "024c798b762bfe0340931725546902ef242ebd89e0e283e99dcdcd2202c2f431",
+        "evidence": "static_observation",
+        "table_reference": "orders"
+      },
+      {
+        "id": "handler.py:13:sql_statement:SELECT payload_digest, order_id FROM deliveries WHERE account_id=? AND event_id=?",
+        "kind": "sql_statement",
+        "label": "SELECT payload_digest, order_id FROM deliveries WHERE account_id=? AND event_id=?",
+        "file": "handler.py",
+        "line": 13,
+        "file_sha256": "68a742aeff2919503f1ed01ebb27ec3fd74d8abcfecae539091d250727277586",
+        "source_identity": "024c798b762bfe0340931725546902ef242ebd89e0e283e99dcdcd2202c2f431",
+        "evidence": "static_observation",
+        "table_reference": "deliveries"
+      },
+      {
+        "id": "handler.py:21:sql_statement:SELECT id, amount_cents FROM orders WHERE account_id=? AND order_key=?",
+        "kind": "sql_statement",
+        "label": "SELECT id, amount_cents FROM orders WHERE account_id=? AND order_key=?",
+        "file": "handler.py",
+        "line": 21,
+        "file_sha256": "68a742aeff2919503f1ed01ebb27ec3fd74d8abcfecae539091d250727277586",
+        "source_identity": "024c798b762bfe0340931725546902ef242ebd89e0e283e99dcdcd2202c2f431",
+        "evidence": "static_observation",
+        "table_reference": "orders"
+      },
+      {
+        "id": "handler.py:42:sql_statement:ROLLBACK",
+        "kind": "transaction_statement",
+        "label": "ROLLBACK",
+        "file": "handler.py",
+        "line": 42,
+        "file_sha256": "68a742aeff2919503f1ed01ebb27ec3fd74d8abcfecae539091d250727277586",
+        "source_identity": "024c798b762bfe0340931725546902ef242ebd89e0e283e99dcdcd2202c2f431",
+        "evidence": "static_observation"
+      },
+      {
+        "id": "handler.py:48:route:/webhooks/order-paid",
+        "kind": "route",
+        "label": "/webhooks/order-paid",
+        "file": "handler.py",
+        "line": 48,
+        "file_sha256": "68a742aeff2919503f1ed01ebb27ec3fd74d8abcfecae539091d250727277586",
+        "source_identity": "024c798b762bfe0340931725546902ef242ebd89e0e283e99dcdcd2202c2f431",
+        "evidence": "static_observation"
+      },
+      {
+        "id": "schema.sql:1:table:orders",
+        "kind": "table",
+        "label": "orders",
+        "file": "schema.sql",
+        "line": 1,
+        "file_sha256": "4153a3d9c7c0204ef1472ad8714f7390c30b1b87e4b3bc7644ba1c5f97101dc3",
+        "source_identity": "024c798b762bfe0340931725546902ef242ebd89e0e283e99dcdcd2202c2f431",
+        "evidence": "static_observation"
+      },
+      {
+        "id": "schema.sql:6:unique_constraint:orders:account_id,order_key",
+        "kind": "unique_constraint",
+        "label": "orders:account_id,order_key",
+        "file": "schema.sql",
+        "line": 6,
+        "file_sha256": "4153a3d9c7c0204ef1472ad8714f7390c30b1b87e4b3bc7644ba1c5f97101dc3",
+        "source_identity": "024c798b762bfe0340931725546902ef242ebd89e0e283e99dcdcd2202c2f431",
+        "evidence": "static_observation",
+        "table": "orders",
+        "columns": [
+          "account_id",
+          "order_key"
+        ]
+      },
+      {
+        "id": "schema.sql:8:table:deliveries",
+        "kind": "table",
+        "label": "deliveries",
+        "file": "schema.sql",
+        "line": 8,
+        "file_sha256": "4153a3d9c7c0204ef1472ad8714f7390c30b1b87e4b3bc7644ba1c5f97101dc3",
+        "source_identity": "024c798b762bfe0340931725546902ef242ebd89e0e283e99dcdcd2202c2f431",
+        "evidence": "static_observation"
+      },
+      {
+        "id": "schema.sql:13:unique_constraint:deliveries:account_id,event_id",
+        "kind": "unique_constraint",
+        "label": "deliveries:account_id,event_id",
+        "file": "schema.sql",
+        "line": 13,
+        "file_sha256": "4153a3d9c7c0204ef1472ad8714f7390c30b1b87e4b3bc7644ba1c5f97101dc3",
+        "source_identity": "024c798b762bfe0340931725546902ef242ebd89e0e283e99dcdcd2202c2f431",
+        "evidence": "static_observation",
+        "table": "deliveries",
+        "columns": [
+          "account_id",
+          "event_id"
+        ]
+      }
+    ],
+    "graph_edges": [
+      {
+        "from": "handler.py:7:function:process_delivery",
+        "to": "handler.py:12:sql_statement:BEGIN IMMEDIATE",
+        "kind": "contains_sql",
+        "confidence": "literal_in_function"
+      },
+      {
+        "from": "handler.py:7:function:process_delivery",
+        "to": "handler.py:35:sql_statement:INSERT INTO deliveries(account_id, event_id, payload_digest, order_id) VALUES (?, ?, ?, ?)",
+        "kind": "contains_sql",
+        "confidence": "literal_in_function"
+      },
+      {
+        "from": "handler.py:7:function:process_delivery",
+        "to": "handler.py:38:sql_statement:COMMIT",
+        "kind": "contains_sql",
+        "confidence": "literal_in_function"
+      },
+      {
+        "from": "handler.py:7:function:process_delivery",
+        "to": "handler.py:19:sql_statement:COMMIT",
+        "kind": "contains_sql",
+        "confidence": "literal_in_function"
+      },
+      {
+        "from": "handler.py:7:function:process_delivery",
+        "to": "handler.py:27:sql_statement:INSERT INTO orders(account_id, order_key, amount_cents) VALUES (?, ?, ?)",
+        "kind": "contains_sql",
+        "confidence": "literal_in_function"
+      },
+      {
+        "from": "handler.py:7:function:process_delivery",
+        "to": "handler.py:13:sql_statement:SELECT payload_digest, order_id FROM deliveries WHERE account_id=? AND event_id=?",
+        "kind": "contains_sql",
+        "confidence": "literal_in_function"
+      },
+      {
+        "from": "handler.py:7:function:process_delivery",
+        "to": "handler.py:21:sql_statement:SELECT id, amount_cents FROM orders WHERE account_id=? AND order_key=?",
+        "kind": "contains_sql",
+        "confidence": "literal_in_function"
+      },
+      {
+        "from": "handler.py:7:function:process_delivery",
+        "to": "handler.py:42:sql_statement:ROLLBACK",
+        "kind": "contains_sql",
+        "confidence": "literal_in_function"
+      },
+      {
+        "from": "handler.py:48:route:/webhooks/order-paid",
+        "to": "handler.py:7:function:process_delivery",
+        "kind": "declares_handler",
+        "confidence": "literal_route_mapping"
+      },
+      {
+        "from": "schema.sql:1:table:orders",
+        "to": "schema.sql:6:unique_constraint:orders:account_id,order_key",
+        "kind": "declares_constraint",
+        "confidence": "limited_sql_pattern"
+      },
+      {
+        "from": "schema.sql:8:table:deliveries",
+        "to": "schema.sql:13:unique_constraint:deliveries:account_id,event_id",
+        "kind": "declares_constraint",
+        "confidence": "limited_sql_pattern"
+      },
+      {
+        "from": "handler.py:35:sql_statement:INSERT INTO deliveries(account_id, event_id, payload_digest, order_id) VALUES (?, ?, ?, ?)",
+        "to": "schema.sql:8:table:deliveries",
+        "kind": "references_table",
+        "confidence": "table_name_match_not_database_resolution"
+      },
+      {
+        "from": "handler.py:27:sql_statement:INSERT INTO orders(account_id, order_key, amount_cents) VALUES (?, ?, ?)",
+        "to": "schema.sql:1:table:orders",
+        "kind": "references_table",
+        "confidence": "table_name_match_not_database_resolution"
+      },
+      {
+        "from": "handler.py:13:sql_statement:SELECT payload_digest, order_id FROM deliveries WHERE account_id=? AND event_id=?",
+        "to": "schema.sql:8:table:deliveries",
+        "kind": "references_table",
+        "confidence": "table_name_match_not_database_resolution"
+      },
+      {
+        "from": "handler.py:21:sql_statement:SELECT id, amount_cents FROM orders WHERE account_id=? AND order_key=?",
+        "to": "schema.sql:1:table:orders",
+        "kind": "references_table",
+        "confidence": "table_name_match_not_database_resolution"
+      }
+    ],
+    "cases": [
+      {
+        "name": "duplicate_delivery",
+        "passed": true,
+        "delivery_attempts": 2,
+        "observed": {
+          "orders": 1,
+          "deliveries": 1,
+          "orphans": 0
+        },
+        "after_retry_orders": null,
+        "after_retry_deliveries": null,
+        "database_rejected_duplicate": null,
+        "outcome_types": [
+          "ok",
+          "ok"
+        ]
+      },
+      {
+        "name": "lost_response_retry",
+        "passed": true,
+        "delivery_attempts": 2,
+        "observed": {
+          "orders": 1,
+          "deliveries": 1,
+          "orphans": 0
+        },
+        "after_retry_orders": null,
+        "after_retry_deliveries": null,
+        "database_rejected_duplicate": null,
+        "outcome_types": [
+          "ok",
+          "ok"
+        ]
+      },
+      {
+        "name": "concurrent_duplicate_delivery",
+        "passed": true,
+        "delivery_attempts": 6,
+        "observed": {
+          "orders": 1,
+          "deliveries": 1,
+          "orphans": 0
+        },
+        "after_retry_orders": null,
+        "after_retry_deliveries": null,
+        "database_rejected_duplicate": null,
+        "outcome_types": [
+          "ok",
+          "ok",
+          "ok",
+          "ok",
+          "ok",
+          "ok"
+        ]
+      },
+      {
+        "name": "same_order_different_event",
+        "passed": true,
+        "delivery_attempts": 2,
+        "observed": {
+          "orders": 1,
+          "deliveries": 2,
+          "orphans": 0
+        },
+        "after_retry_orders": null,
+        "after_retry_deliveries": null,
+        "database_rejected_duplicate": null,
+        "outcome_types": [
+          "ok",
+          "ok"
+        ]
+      },
+      {
+        "name": "payload_conflict",
+        "passed": true,
+        "delivery_attempts": 2,
+        "observed": {
+          "orders": 1,
+          "deliveries": 1,
+          "orphans": 0
+        },
+        "after_retry_orders": null,
+        "after_retry_deliveries": null,
+        "database_rejected_duplicate": null,
+        "outcome_types": [
+          "ok",
+          "ValueError"
+        ]
+      },
+      {
+        "name": "business_order_conflict",
+        "passed": true,
+        "delivery_attempts": 2,
+        "observed": {
+          "orders": 1,
+          "deliveries": 1,
+          "orphans": 0
+        },
+        "after_retry_orders": null,
+        "after_retry_deliveries": null,
+        "database_rejected_duplicate": null,
+        "outcome_types": [
+          "ok",
+          "ValueError"
+        ]
+      },
+      {
+        "name": "crash_then_retry",
+        "passed": true,
+        "delivery_attempts": 2,
+        "observed": {
+          "orders": 0,
+          "deliveries": 0,
+          "orphans": 0
+        },
+        "after_retry_orders": 1,
+        "after_retry_deliveries": 1,
+        "database_rejected_duplicate": null,
+        "outcome_types": [
+          "RuntimeError",
+          "ok"
+        ]
+      },
+      {
+        "name": "account_isolation",
+        "passed": true,
+        "delivery_attempts": 2,
+        "observed": {
+          "orders": 2,
+          "deliveries": 2,
+          "orphans": 0
+        },
+        "after_retry_orders": null,
+        "after_retry_deliveries": null,
+        "database_rejected_duplicate": null,
+        "outcome_types": [
+          "ok",
+          "ok"
+        ]
+      },
+      {
+        "name": "distinct_orders",
+        "passed": true,
+        "delivery_attempts": 2,
+        "observed": {
+          "orders": 2,
+          "deliveries": 2,
+          "orphans": 0
+        },
+        "after_retry_orders": null,
+        "after_retry_deliveries": null,
+        "database_rejected_duplicate": null,
+        "outcome_types": [
+          "ok",
+          "ok"
+        ]
+      },
+      {
+        "name": "database_business_uniqueness",
+        "passed": true,
+        "delivery_attempts": 1,
+        "observed": {
+          "orders": 1,
+          "deliveries": 1,
+          "orphans": 0
+        },
+        "after_retry_orders": null,
+        "after_retry_deliveries": null,
+        "database_rejected_duplicate": true,
+        "outcome_types": [
+          "ok"
+        ]
+      }
+    ],
+    "duplicate_delivery_chain": {
+      "scenario": "duplicate_delivery",
+      "source_fingerprint": "024c798b762bfe0340931725546902ef242ebd89e0e283e99dcdcd2202c2f431",
+      "route_handler_links": [
+        {
+          "route": "handler.py:48:route:/webhooks/order-paid",
+          "handler": "handler.py:7:function:process_delivery",
+          "confidence": "literal_route_mapping"
+        }
+      ],
+      "transaction_source_nodes": [
+        "handler.py:12:sql_statement:BEGIN IMMEDIATE",
+        "handler.py:38:sql_statement:COMMIT",
+        "handler.py:19:sql_statement:COMMIT",
+        "handler.py:42:sql_statement:ROLLBACK"
+      ],
+      "transaction_statements_observed": [
+        "BEGIN IMMEDIATE",
+        "COMMIT",
+        "BEGIN IMMEDIATE",
+        "COMMIT"
+      ],
+      "constraint_source_nodes": [
+        "schema.sql:6:unique_constraint:orders:account_id,order_key",
+        "schema.sql:13:unique_constraint:deliveries:account_id,event_id"
+      ],
+      "database_unique_indexes_observed": {
+        "orders": [
+          [
+            "account_id",
+            "order_key"
+          ]
+        ],
+        "deliveries": [
+          [
+            "account_id",
+            "event_id"
+          ]
+        ]
+      },
+      "delivery_attempts_observed": 2,
+      "event_ids": [
+        "event-0dc1bf2b1d1cb359",
+        "event-0dc1bf2b1d1cb359"
+      ],
+      "database_state_observed": {
+        "orders": 1,
+        "deliveries": 1,
+        "orphans": 0
+      },
+      "case_passed": true,
+      "limits": "Source links are static observations. SQL trace and database state are observations from this controlled adapter, not production telemetry or universal causal proof."
+    }
+  }
+}

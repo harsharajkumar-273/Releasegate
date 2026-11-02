@@ -124,5 +124,11 @@ run an isolated reproducing experiment, discard disproven hypotheses, then test
 the repair against independent checks. Adding more AST edges alone cannot replace
 that loop.
 
+The [duplicate-order worked adapter](webhook-idempotency.md) now demonstrates a
+bounded part of that loop with actual SQLite probes and SQL observations. Generic
+repository packets include a `cross_layer` field for limited Python/SQL source
+links. The adapter remains explicit; repository intake never runs it automatically,
+and its controlled SQL trace is not production telemetry.
+
 GitHub API references: [check runs and annotations](https://docs.github.com/en/rest/checks/runs)
 and [commit statuses](https://docs.github.com/en/rest/commits/statuses).
