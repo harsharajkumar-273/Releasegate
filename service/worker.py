@@ -13,7 +13,7 @@ from urllib.error import HTTPError
 from scripts.validate_repair import validate
 from scripts.adversarial_verify import attack
 from scripts.targets import get
-from service.store import Store
+from service.store import open_store
 from service.policy import load
 from service.github import GitHub, ProviderError, allow_cli_token
 
@@ -176,7 +176,7 @@ if __name__=='__main__':
     parser.add_argument('--watch',action='store_true')
     parser.add_argument('--publish-status',action='store_true')
     args=parser.parse_args()
-    policies=load(args.policy);store=Store(args.db)
+    policies=load(args.policy);store=open_store(args.db)
     for project,p in policies.items():
         if store.project(project)['policy']!=p['policy']:
             raise ValueError('Worker policy does not match API registration; refusing to overwrite it')

@@ -13,7 +13,7 @@ from uuid import uuid4
 from urllib.error import HTTPError
 from service.github import GitHub, ProviderError, status_context
 from service.policy import load
-from service.store import Store, Conflict
+from service.store import open_store, Conflict
 from service.credentials import principal, read as read_grants
 
 
@@ -179,7 +179,7 @@ if __name__=='__main__':
     parser.add_argument('--port',type=int,default=8090)
     parser.add_argument('--client-grants',help='Owner-only hash registry for project-scoped agent tokens')
     args=parser.parse_args()
-    policies=load(args.policy);store=Store(args.db)
+    policies=load(args.policy);store=open_store(args.db)
     for name,row in policies.items():store.register(name,row['config'],row['policy'])
     server=Server(('127.0.0.1',args.port),store,policies,GitHub(),os.environ['RECOVERY_API_TOKEN'],os.environ['RECOVERY_WEBHOOK_SECRET'],args.client_grants)
     try:server.serve_forever()

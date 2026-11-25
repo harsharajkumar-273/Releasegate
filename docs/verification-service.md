@@ -356,3 +356,13 @@ status or safe category. Messages, URLs and credentials are never logged.
 hard limits (CPU seconds, written file size, open files, no core dumps; `scripts/resource_limits.py`).
 Memory is not capped because Node reserves large address ranges, and it still runs on the host,
 not in Docker: treat it as a parser of untrusted input and keep it unprivileged.
+
+## Shared PostgreSQL store (multi-host workers)
+
+Pass a `postgresql://` URL to `--db` on `service.api`, `service.worker` and `service.ops` instead of a SQLite path. Install the driver with `pip install -r requirements-postgres.txt`; the default SQLite path stays dependency-free.
+
+- Queue claims use `FOR UPDATE SKIP LOCKED`, so workers on any host never block each other or take the same job.
+- All other writes (submit, finish, cancel, publications) run under one advisory lock, which keeps the single-writer behavior the SQLite store gave. This is a throughput ceiling for submissions, not for claims.
+- Leases use each caller's clock. Keep host clocks synced; skew shifts lease expiry by the skew.
+- PostgreSQL itself is a single point of failure unless you add replication, which this project does not.
+- Tests: `RECOVERY_TEST_PG=postgresql://user@host/scratchdb python -m unittest tests.test_postgres_store` runs the store, worker and multi-process suites (including a SIGKILLed worker) against Postgres. They skip when the variable is unset.

@@ -47,7 +47,7 @@ class ServiceStoreTests(unittest.TestCase):
         self.assertIsNotNone(self.store.claim(policies={'project':'policy1'}))
     def test_expired_worker_is_fenced_after_restart(self):
         self.submit();old=self.store.claim(lease=10);self.now+=11
-        restarted=Store(self.store.path,clock=lambda:self.now);new=restarted.claim(lease=10)
+        restarted=type(self.store)(self.store.path,clock=lambda:self.now);new=restarted.claim(lease=10)
         self.assertNotEqual(old['token'],new['token'])
         self.assertFalse(self.store.finish(old['id'],old['token'],'passed',evidence(old)))
         self.assertTrue(restarted.finish(new['id'],new['token'],'passed',evidence(new)))
@@ -111,5 +111,5 @@ class ServiceStoreTests(unittest.TestCase):
         self.store.publication_finished(second,False)
         self.assertIsNone(self.store.claim_publication())
         self.now+=20
-        recovered=Store(self.store.path,clock=lambda:self.now).claim_publication()
+        recovered=type(self.store)(self.store.path,clock=lambda:self.now).claim_publication()
         self.assertIsNotNone(recovered)

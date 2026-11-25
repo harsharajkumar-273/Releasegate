@@ -15,7 +15,20 @@ class Conflict(ValueError):
     pass
 
 
+def open_store(target, **options):
+    """A SQLite file path, or a postgresql:// URL for a shared multi-host store."""
+    if str(target).startswith(('postgresql://','postgres://')):
+        from service.pgstore import PostgresStore
+        return PostgresStore(str(target),**options)
+    return Store(target,**options)
+
+
 class Store:
+    def row_lock(self, alias=''):
+        """Suffix for queue selects. PostgreSQL overrides it so concurrent workers skip
+        rows another worker is already claiming instead of waiting on them."""
+        return ''
+
     def __init__(self, path, clock=time.time):
         self.path = str(path)
         self.clock = clock
@@ -64,7 +77,7 @@ class Store:
         return db
 
     @contextmanager
-    def transaction(self):
+    def transaction(self, serial=True):
         db = self.connect()
         try:
             db.execute('BEGIN IMMEDIATE')
@@ -79,7 +92,7 @@ class Store:
     def event(self, db, job, state, detail=''):
         db.execute('INSERT INTO audit(job,state,at,detail) VALUES(?,?,?,?)',
                    (job, state, self.clock(), detail))
-        db.execute('INSERT INTO publications(job,revision) VALUES(?,1) ON CONFLICT(job) DO UPDATE SET revision=revision+1,dirty=1,available=0', (job,))
+        db.execute('INSERT INTO publications(job,revision) VALUES(?,1) ON CONFLICT(job) DO UPDATE SET revision=publications.revision+1,dirty=1,available=0', (job,))
 
     def register(self, project, config, policy):
         """Startup-only registration from trusted configuration, never an HTTP body."""
@@ -153,8 +166,8 @@ class Store:
 
     def claim(self, lease=120, max_attempts=3, policies=None):
         now = self.clock()
-        with self.transaction() as db:
-            expired = db.execute("SELECT * FROM jobs WHERE status='running' AND lease_until<=?",(now,)).fetchall()
+        with self.transaction(serial=False) as db:
+            expired = db.execute("SELECT * FROM jobs WHERE status='running' AND lease_until<=?"+self.row_lock(),(now,)).fetchall()
             for row in expired:
                 state = 'queued' if row['attempts'] < max_attempts else 'infrastructure_failed'
                 db.execute('UPDATE jobs SET status=?,token=NULL,available=?,updated=?,error=? WHERE id=?',
@@ -166,7 +179,7 @@ class Store:
                 if not policies:return None
                 scope=' AND ('+' OR '.join('(j.project=? AND j.policy=?)' for _ in policies)+')'
                 for project,policy in policies.items():values.extend((project,policy))
-            row = db.execute("SELECT j.* FROM jobs j JOIN projects p ON p.id=j.project JOIN pulls r ON r.project=j.project AND r.number=j.number WHERE j.status='queued' AND j.available<=? AND p.policy=j.policy AND r.head=j.head AND r.active=1"+scope+" ORDER BY j.created,j.id LIMIT 1",values).fetchone()
+            row = db.execute("SELECT j.* FROM jobs j JOIN projects p ON p.id=j.project JOIN pulls r ON r.project=j.project AND r.number=j.number WHERE j.status='queued' AND j.available<=? AND p.policy=j.policy AND r.head=j.head AND r.active=1"+scope+" ORDER BY j.created,j.id LIMIT 1"+self.row_lock('j'),values).fetchone()
             if not row:
                 return None
             token = uuid4().hex

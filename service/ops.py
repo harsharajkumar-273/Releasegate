@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 from service.github import GitHub
 from service.policy import load
-from service.store import Store
+from service.store import open_store
 from service.worker import publish_pending
 
 
@@ -49,7 +49,7 @@ def main():
     retry.add_argument('--limit',type=int,default=10)
     args=parser.parse_args()
     if not Path(args.db).is_file():parser.error('Database does not exist; refusing to create an empty one')
-    store=Store(args.db)
+    store=open_store(args.db)
     try:
         if args.action=='drain':
             result=drain(store,load(args.policy),GitHub(),args.limit)
