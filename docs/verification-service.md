@@ -1,4 +1,4 @@
-# Repair verification service (private development)
+# Releasegate verification service
 
 The service accepts a PR from an agent or operator, fetches its exact commits,
 and independently verifies the proposed repair. CodeGraph MCP supplies cited

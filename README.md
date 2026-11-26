@@ -1,8 +1,12 @@
-# Checkout Release Recovery
+# Releasegate
 
-## Private development: repair verification service
+A release gate for AI-generated fixes: agents gather and challenge evidence, a deterministic
+policy decides, and only changes with independent evidence reach a human. It began as the
+GitLab AI Hackathon project *Checkout Release Recovery*, preserved unchanged below.
 
-After submission, this branch adds a durable API and worker service that verifies
+## Repair verification service
+
+Since the hackathon submission, the project adds a durable API and worker service that verifies
 agent PRs against independently controlled contracts, supports project-scoped client
 credentials, uses CodeGraph MCP for cited
 context, and publishes GitHub commit statuses. It preserves the frozen submission.
