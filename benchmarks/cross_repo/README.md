@@ -1,3 +1,5 @@
+**[Latest six-repository benchmark](expanded/README.md)** · Includes PyTorch, TensorFlow and Hugging Face Transformers. The original three-repository study follows.
+
 # Can a patch pass the incident test and still be wrong?
 
 In this controlled benchmark, all six candidates passed the incident test and a smoke test. Releasegate rejected the three incomplete repairs and marked the three restored implementations eligible for human review. No changes were merged.
